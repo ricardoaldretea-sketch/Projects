@@ -70,7 +70,7 @@ Sub Macro1()
     For Each proyecto In proyectos
         actual = CStr(proyecto)
         n = n + 1
-        ThisWorkbook.Application.StatusBar = "SAP: proyecto " & n & " de " & _
+        Application.StatusBar = "SAP: proyecto " & n & " de " & _
                                              proyectos.Count & " (" & actual & ")"
 
         ProcesarProyecto session, actual, version, periodo, usaBeem, fechaColor
@@ -79,13 +79,13 @@ Sub Macro1()
     Next proyecto
     On Error GoTo 0
 
-    ThisWorkbook.Application.StatusBar = False
+    Application.StatusBar = False
     MsgBox "Proceso terminado (" & proyectos.Count & " proyecto(s), Beem = " & _
            IIf(usaBeem, "Yes", "No") & "):" & hechos, vbInformation
     Exit Sub
 
 FalloProyecto:
-    ThisWorkbook.Application.StatusBar = False
+    Application.StatusBar = False
     MsgBox "Se detuvo en el proyecto " & actual & " (" & n & " de " & proyectos.Count & ")." & _
            vbCrLf & "Error: " & Err.Description & vbCrLf & vbCrLf & _
            "Terminados:" & IIf(hechos = "", " ninguno", hechos) & vbCrLf & vbCrLf & _

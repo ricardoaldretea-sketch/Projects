@@ -92,7 +92,7 @@ FalloProyecto:
     MsgBox "PRUEBA detenida en el proyecto " & actual & " (" & n & " de " & proyectos.Count & ")." & _
            vbCrLf & "Motivo: " & Err.Description & vbCrLf & vbCrLf & _
            "Revisados:" & IIf(hechos = "", " ninguno", hechos) & vbCrLf & vbCrLf & _
-           "No se ejecuto nada. Regresa SAP al arbol de nodos con Atras_P.", vbCritical + vbSystemModal
+           "No se ejecuto nada. Regresa SAP al arbol de nodos con el boton Atras.", vbCritical + vbSystemModal
 End Sub
 
 ' =====================================================================

@@ -1,5 +1,3 @@
-Option Explicit
-
 ' =====================================================================
 '  Macro1_Prueba - MODO PRUEBA (NO aplica cambios en SAP)
 '
@@ -14,9 +12,6 @@ Option Explicit
 '  Los reportes YPSDSNPMBKRPT si se corren porque solo consultan.
 ' =====================================================================
 
-Private Const PRIMERA_FILA As Long = 2
-Private Const ULTIMA_FILA As Long = 17
-
 Sub Macro1_Prueba()
     Dim SapGuiAuto As Object, sapApp As Object
     Dim connection As Object, session As Object
@@ -25,6 +20,8 @@ Sub Macro1_Prueba()
     Dim proyectos As Collection, proyecto As Variant
     Dim fila As Long, valor As String
     Dim hechos As String, actual As String, n As Long
+    Const PRIMERA_FILA As Long = 2
+    Const ULTIMA_FILA As Long = 17
 
     ' ---------- Leer datos del Excel ----------
     Set proyectos = New Collection
@@ -95,7 +92,7 @@ FalloProyecto:
     MsgBox "PRUEBA detenida en el proyecto " & actual & " (" & n & " de " & proyectos.Count & ")." & _
            vbCrLf & "Motivo: " & Err.Description & vbCrLf & vbCrLf & _
            "Revisados:" & IIf(hechos = "", " ninguno", hechos) & vbCrLf & vbCrLf & _
-           "No se ejecuto nada. Regresa SAP al arbol de nodos con Atras.", vbCritical + vbSystemModal
+           "No se ejecuto nada. Regresa SAP al arbol de nodos con Atras_P.", vbCritical + vbSystemModal
 End Sub
 
 ' =====================================================================
@@ -108,8 +105,8 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
                                    titulo As String)
     With session
         ' --- Copy Between Plans (/DSN/010H nodo F00045) ---
-        AbrirNodo session, "F00045"
-        LimpiarSelecciones session
+        AbrirNodo_P session, "F00045"
+        LimpiarSelecciones_P session
         .findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = proyecto
         .findById("wnd[0]").sendVKey 0
 
@@ -124,17 +121,17 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
         ' (sin Ejecutar F8 y sin confirmar pop-up)
         Pausa titulo & vbCrLf & "1) Copy Between Plans (F00045)" & vbCrLf & _
               "Proyecto: " & proyecto & " / Target version: " & version
-        Atras session, 1
+        Atras_P session, 1
 
         ' --- Reporte (solo consulta) ---
-        EjecutarReporte session, version
+        EjecutarReporte_P session, version
         .findById("wnd[0]/tbar[0]/btn[15]").press
 
         ' --- Nodo F00043: se omite en modo prueba ---
 
         ' --- /DSN/010C Nodo F00044 ---
-        AbrirNodo session, "F00044"
-        PonerProyecto session, proyecto
+        AbrirNodo_P session, "F00044"
+        PonerProyecto_P session, proyecto
         .findById("wnd[0]").sendVKey 0
         .findById("wnd[0]/usr/ctxtP_FUPER").Text = "100"
         .findById("wnd[0]/usr/ctxtP_PERIO").Text = periodo
@@ -142,12 +139,12 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
         ' (sin Ejecutar F8 y sin confirmar pop-up)
         Pausa titulo & vbCrLf & "2) Snapshot (F00044)" & vbCrLf & _
               "Factor: 100 / Periodo: " & periodo
-        Atras session, 1
+        Atras_P session, 1
 
         ' --- /DSN/010G Nodo F00046 (EAC Creation) ---
-        AbrirNodo session, "F00046"
-        LimpiarSelecciones session
-        PonerProyecto session, proyecto
+        AbrirNodo_P session, "F00046"
+        LimpiarSelecciones_P session
+        PonerProyecto_P session, proyecto
         .findById("wnd[0]").sendVKey 0
         .findById("wnd[0]/usr/radP_ETC4").Select
 
@@ -162,12 +159,12 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
             ' (sin Ejecutar F8)
             Pausa titulo & vbCrLf & "3) EAC Creation (F00046) - Beem YES" & vbCrLf & _
                   "Solo snapshot"
-            Atras session, 1
+            Atras_P session, 1
 
             ' --- Copy Between Plans al reves (F00045) ---
-            AbrirNodo session, "F00045"
-            LimpiarSelecciones session
-            PonerProyecto session, proyecto
+            AbrirNodo_P session, "F00045"
+            LimpiarSelecciones_P session
+            PonerProyecto_P session, proyecto
             .findById("wnd[0]").sendVKey 0
             .findById("wnd[0]/usr/radP_STP2").Select
 
@@ -183,7 +180,7 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
             ' (sin Ejecutar F8)
             Pausa titulo & vbCrLf & "4) Copy Between Plans al reves (F00045) - Beem YES" & vbCrLf & _
                   "EAC version: " & version & " / Target: EAC / Fecha: " & fechaColor
-            Atras session, 1
+            Atras_P session, 1
         Else
             ' ===== RUTA BEEM = NO =====
             .findById("wnd[0]/usr/radP_ETC4").SetFocus
@@ -197,11 +194,11 @@ Private Sub ProcesarProyectoPrueba(session As Object, proyecto As String, versio
             ' (sin Ejecutar F8)
             Pausa titulo & vbCrLf & "3) EAC Creation (F00046) - Beem NO" & vbCrLf & _
                   "Version EAC (F4 fila 4) + Hold future plan"
-            Atras session, 1
+            Atras_P session, 1
         End If
 
         ' --- Reporte final (solo consulta) ---
-        EjecutarReporte session, version
+        EjecutarReporte_P session, version
         .findById("wnd[0]/tbar[0]/btn[15]").press
     End With
 End Sub
@@ -215,14 +212,14 @@ Private Sub Pausa(texto As String)
     End If
 End Sub
 
-Private Sub AbrirNodo(ses As Object, nodo As String)
+Private Sub AbrirNodo_P(ses As Object, nodo As String)
     With ses.findById("wnd[0]/usr/cntlIMAGE_CONTAINER/shellcont/shell/shellcont[0]/shell")
         .selectedNode = nodo
         .doubleClickNode nodo
     End With
 End Sub
 
-Private Sub LimpiarSelecciones(ses As Object)
+Private Sub LimpiarSelecciones_P(ses As Object)
     With ses
         .findById("wnd[0]/usr/ctxtCN_PSPNR-LOW").Text = ""
         .findById("wnd[0]/usr/ctxtCN_NETNR-LOW").Text = ""
@@ -230,20 +227,20 @@ Private Sub LimpiarSelecciones(ses As Object)
     End With
 End Sub
 
-Private Sub PonerProyecto(ses As Object, proyecto As String)
+Private Sub PonerProyecto_P(ses As Object, proyecto As String)
     Dim campo As Object
     Set campo = ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW", False)
     If Not campo Is Nothing Then campo.Text = proyecto
 End Sub
 
-Private Sub Atras(ses As Object, veces As Integer)
+Private Sub Atras_P(ses As Object, veces As Integer)
     Dim i As Integer
     For i = 1 To veces
         ses.findById("wnd[0]/tbar[0]/btn[15]").press
     Next i
 End Sub
 
-Private Sub EjecutarReporte(ses As Object, version As String)
+Private Sub EjecutarReporte_P(ses As Object, version As String)
     With ses
         .findById("wnd[0]/tbar[0]/okcd").Text = "YPSDSNPMBKRPT"
         .findById("wnd[0]").sendVKey 0

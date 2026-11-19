@@ -1,183 +1,184 @@
 Option Explicit
 
 ' =====================================================================
-'  SAP EAC Update - proceso para varios proyectos
+'  SAP EAC Update - runs the EAC process in SAP for multiple projects
 '
-'  Lee los datos de la hoja "Datos SAP" por medio de nombres de rango:
-'    SAP_Mes        Reporting Month (periodo)      -> aplica a TODOS
-'    SAP_Anio       Reporting Year (informativo)
-'    SAP_Version    Target Version (ej. WI7)       -> aplica a TODOS
-'    SAP_Beem       Do your program use BEEM? Yes/No -> aplica a TODOS
-'    SAP_Fecha      Last Fiscal Day Month (solo BEEM = Yes)
-'    SAP_Proyectos  Lista de Project IDs (se saltan las celdas vacias)
-'  La columna de Status (G) y la de fecha/hora (H) las escribe la macro.
+'  Reads the "SAP Input" sheet through named ranges:
+'    SAP_Month     Reporting Month (period)        -> applies to ALL
+'    SAP_Year      Reporting Year (reference only)
+'    SAP_Version   Target Version (e.g. WI7)       -> applies to ALL
+'    SAP_Beem      Do your program use BEEM? Yes/No -> applies to ALL
+'    SAP_Date      Last Fiscal Day Month (BEEM = Yes only)
+'    SAP_Projects  Project ID list (blank cells are skipped)
+'  Columns G (SAP Status) and H (Last Update) are written by the macro.
 '
-'  Botones:
-'    EjecutarSAP    corre el proceso y APLICA cambios en SAP
-'    PruebaSAP      recorre y llena las pantallas SIN ejecutar nada
-'    LimpiarEstado  borra Status y fecha/hora
+'  Buttons:
+'    RunSAP       runs the process and APPLIES changes in SAP
+'    TestSAP      fills the SAP screens WITHOUT executing anything
+'    ClearStatus  clears SAP Status and Last Update
 ' =====================================================================
 
-Private Const ST_OK As String = "Completado"
-Private Const ST_PROCESO As String = "En proceso..."
+Private Const ST_OK As String = "Completed"
+Private Const ST_RUNNING As String = "In progress..."
+Private Const APP_TITLE As String = "SAP EAC Update"
 
-Public Sub EjecutarSAP()
-    CorrerProceso False
+Public Sub RunSAP()
+    RunProcess False
 End Sub
 
-Public Sub PruebaSAP()
-    CorrerProceso True
+Public Sub TestSAP()
+    RunProcess True
 End Sub
 
-Public Sub LimpiarEstado()
-    With ThisWorkbook.Names("SAP_Proyectos").RefersToRange
+Public Sub ClearStatus()
+    With ThisWorkbook.Names("SAP_Projects").RefersToRange
         .Offset(0, 4).Resize(, 2).ClearContents
     End With
 End Sub
 
 ' =====================================================================
-'  Proceso principal
+'  Main process
 ' =====================================================================
-Private Sub CorrerProceso(ByVal prueba As Boolean)
-    Dim periodo As String, version As String, beemTxt As String, fecha As String
-    Dim usaBeem As Boolean
-    Dim lista As Range, c As Range
-    Dim celdas As Collection, cel As Variant
-    Dim vistos As String, id As String
-    Dim completados As Long, saltar As Boolean, resp As VbMsgBoxResult
+Private Sub RunProcess(ByVal testMode As Boolean)
+    Dim period As String, version As String, beemTxt As String, fiscalDate As String
+    Dim usesBeem As Boolean
+    Dim list As Range, c As Range
+    Dim projCells As Collection, cel As Variant
+    Dim seen As String, id As String
+    Dim completed As Long, skipDone As Boolean, resp As VbMsgBoxResult
     Dim session As Object
-    Dim n As Long, total As Long, hechos As Long
-    Dim actual As Range, txtErr As String
+    Dim n As Long, total As Long, done As Long
+    Dim current As Range, errTxt As String
 
-    ' ---------- Leer y validar datos ----------
-    periodo = Trim(CStr(Rango("SAP_Mes").Value))
-    version = UCase(Trim(CStr(Rango("SAP_Version").Value)))
-    beemTxt = UCase(Trim(CStr(Rango("SAP_Beem").Value)))
+    ' ---------- Read and validate input ----------
+    period = Trim(CStr(NamedCell("SAP_Month").Value))
+    version = UCase(Trim(CStr(NamedCell("SAP_Version").Value)))
+    beemTxt = UCase(Trim(CStr(NamedCell("SAP_Beem").Value)))
 
-    If Not IsNumeric(periodo) Or periodo = "" Then
-        Aviso "Reporting Month debe ser un numero del 1 al 12.": Exit Sub
+    If period = "" Or Not IsNumeric(period) Then
+        Warn "Reporting Month must be a number from 1 to 12.": Exit Sub
     End If
-    If CLng(periodo) < 1 Or CLng(periodo) > 12 Then
-        Aviso "Reporting Month debe ser un numero del 1 al 12.": Exit Sub
+    If CLng(period) < 1 Or CLng(period) > 12 Then
+        Warn "Reporting Month must be a number from 1 to 12.": Exit Sub
     End If
     If version = "" Then
-        Aviso "Falta la Target Version (ej. WI7).": Exit Sub
+        Warn "Target Version is missing (e.g. WI7).": Exit Sub
     End If
     If beemTxt <> "YES" And beemTxt <> "NO" Then
-        Aviso "En 'Do your program use BEEM?' selecciona Yes o No.": Exit Sub
+        Warn "Select Yes or No in 'Do your program use BEEM?'.": Exit Sub
     End If
-    usaBeem = (beemTxt = "YES")
+    usesBeem = (beemTxt = "YES")
 
-    If VarType(Rango("SAP_Fecha").Value) = vbDate Then
-        fecha = Format(Rango("SAP_Fecha").Value, "mm/dd/yyyy")
+    If VarType(NamedCell("SAP_Date").Value) = vbDate Then
+        fiscalDate = Format(NamedCell("SAP_Date").Value, "mm/dd/yyyy")
     Else
-        fecha = Trim(CStr(Rango("SAP_Fecha").Value))
+        fiscalDate = Trim(CStr(NamedCell("SAP_Date").Value))
     End If
-    If usaBeem And fecha = "" Then
-        Aviso "BEEM = Yes: falta 'Last Fiscal Day Month'.": Exit Sub
+    If usesBeem And fiscalDate = "" Then
+        Warn "BEEM = Yes: 'Last Fiscal Day Month' is required.": Exit Sub
     End If
 
-    ' ---------- Lista de proyectos ----------
-    Set lista = Rango("SAP_Proyectos")
-    Set celdas = New Collection
-    vistos = "|"
-    For Each c In lista.Cells
+    ' ---------- Project list ----------
+    Set list = NamedCell("SAP_Projects")
+    Set projCells = New Collection
+    seen = "|"
+    For Each c In list.Cells
         id = UCase(Trim(CStr(c.Value)))
         If id <> "" Then
-            If InStr(vistos, "|" & id & "|") > 0 Then
+            If InStr(seen, "|" & id & "|") > 0 Then
                 c.Select
-                Aviso "El proyecto " & id & " esta repetido. Corrige la lista.": Exit Sub
+                Warn "Project " & id & " is duplicated. Please fix the list.": Exit Sub
             End If
-            vistos = vistos & id & "|"
-            celdas.Add c
-            If c.Offset(0, 4).Value = ST_OK Then completados = completados + 1
+            seen = seen & id & "|"
+            projCells.Add c
+            If c.Offset(0, 4).Value = ST_OK Then completed = completed + 1
         End If
     Next c
 
-    If celdas.Count = 0 Then
-        Aviso "No hay proyectos en la lista (columna Project ID).": Exit Sub
+    If projCells.Count = 0 Then
+        Warn "There are no projects in the Project ID list.": Exit Sub
     End If
 
-    ' ---------- Confirmaciones ----------
-    If Not prueba And completados > 0 Then
-        resp = MsgBox(completados & " proyecto(s) ya dicen '" & ST_OK & "'." & vbCrLf & vbCrLf & _
-                      "Si  = saltarlos (continuar donde se quedo)" & vbCrLf & _
-                      "No  = correr TODOS otra vez" & vbCrLf & _
-                      "Cancelar = no hacer nada", vbYesNoCancel + vbQuestion, "SAP EAC Update")
+    ' ---------- Confirmations ----------
+    If Not testMode And completed > 0 Then
+        resp = MsgBox(completed & " project(s) are already '" & ST_OK & "'." & vbCrLf & vbCrLf & _
+                      "Yes = skip them (resume where it stopped)" & vbCrLf & _
+                      "No = run ALL projects again" & vbCrLf & _
+                      "Cancel = do nothing", vbYesNoCancel + vbQuestion, APP_TITLE)
         If resp = vbCancel Then Exit Sub
-        saltar = (resp = vbYes)
-        If Not saltar Then LimpiarEstado
+        skipDone = (resp = vbYes)
+        If Not skipDone Then ClearStatus
     End If
 
-    total = celdas.Count
-    If saltar Then total = total - completados
+    total = projCells.Count
+    If skipDone Then total = total - completed
 
-    resp = MsgBox(IIf(prueba, "MODO PRUEBA - no se ejecuta nada en SAP." & vbCrLf & vbCrLf, "") & _
-                  "Proyectos a procesar: " & total & vbCrLf & _
-                  "Reporting Month: " & periodo & vbCrLf & _
+    resp = MsgBox(IIf(testMode, "TEST MODE - nothing will be executed in SAP." & vbCrLf & vbCrLf, "") & _
+                  "Projects to process: " & total & vbCrLf & _
+                  "Reporting Month: " & period & vbCrLf & _
                   "Target Version: " & version & vbCrLf & _
-                  "BEEM: " & IIf(usaBeem, "Yes (fecha " & fecha & ")", "No") & vbCrLf & vbCrLf & _
-                  "SAP debe estar abierto en el arbol de nodos (/DSN/010H)." & vbCrLf & _
-                  "Continuar?", vbOKCancel + IIf(prueba, vbInformation, vbExclamation), _
-                  IIf(prueba, "SAP EAC Update - PRUEBA", "SAP EAC Update"))
+                  "BEEM: " & IIf(usesBeem, "Yes (date " & fiscalDate & ")", "No") & vbCrLf & vbCrLf & _
+                  "SAP must be open on the /DSN/010H menu tree." & vbCrLf & _
+                  "Continue?", vbOKCancel + IIf(testMode, vbInformation, vbExclamation), _
+                  IIf(testMode, APP_TITLE & " - TEST", APP_TITLE))
     If resp = vbCancel Then Exit Sub
 
-    ' ---------- Conectar a SAP ----------
-    Set session = ConectarSAP()
+    ' ---------- Connect to SAP ----------
+    Set session = ConnectSAP()
     If session Is Nothing Then Exit Sub
     session.findById("wnd[0]").resizeWorkingPane 142, 25, False
 
-    ' ---------- Un ciclo por proyecto ----------
-    On Error GoTo Fallo
-    For Each cel In celdas
-        Set actual = cel
-        id = UCase(Trim(CStr(actual.Value)))
-        If saltar And actual.Offset(0, 4).Value = ST_OK Then GoTo Siguiente
+    ' ---------- One loop per project ----------
+    On Error GoTo Failed
+    For Each cel In projCells
+        Set current = cel
+        id = UCase(Trim(CStr(current.Value)))
+        If skipDone And current.Offset(0, 4).Value = ST_OK Then GoTo NextProject
 
         n = n + 1
-        Application.StatusBar = IIf(prueba, "PRUEBA ", "") & "SAP: proyecto " & n & " de " & _
+        Application.StatusBar = IIf(testMode, "TEST ", "") & "SAP: project " & n & " of " & _
                                 total & " (" & id & ")"
-        If Not prueba Then PonerEstado actual, ST_PROCESO
+        If Not testMode Then SetStatus current, ST_RUNNING
 
-        ProcesarProyecto session, id, version, periodo, usaBeem, fecha, prueba, _
-                         "Proyecto " & n & " de " & total & ": " & id
+        ProcessProject session, id, version, period, usesBeem, fiscalDate, testMode, _
+                       "Project " & n & " of " & total & ": " & id
 
-        If Not prueba Then PonerEstado actual, ST_OK
-        hechos = hechos + 1
-Siguiente:
+        If Not testMode Then SetStatus current, ST_OK
+        done = done + 1
+NextProject:
     Next cel
     On Error GoTo 0
 
     Application.StatusBar = False
-    MsgBox IIf(prueba, "PRUEBA terminada. No se aplico nada en SAP." & vbCrLf, "Proceso terminado." & vbCrLf) & _
-           hechos & " proyecto(s) " & IIf(prueba, "revisados", "completados") & ".", _
-           vbInformation + vbSystemModal, "SAP EAC Update"
+    MsgBox IIf(testMode, "TEST finished. Nothing was applied in SAP." & vbCrLf, "Process finished." & vbCrLf) & _
+           done & " project(s) " & IIf(testMode, "reviewed", "completed") & ".", _
+           vbInformation + vbSystemModal, APP_TITLE
     Exit Sub
 
-Fallo:
-    txtErr = Err.Description
+Failed:
+    errTxt = Err.Description
     Application.StatusBar = False
-    If Not prueba Then PonerEstado actual, "Error: " & txtErr
-    MsgBox "Se detuvo en el proyecto " & id & " (" & n & " de " & total & ")." & vbCrLf & _
-           "Motivo: " & txtErr & vbCrLf & vbCrLf & _
-           IIf(prueba, "No se ejecuto nada. ", "Los proyectos 'Completado' ya quedaron aplicados. ") & _
-           "Revisa SAP y regresa al arbol de nodos con el boton Atras." & _
-           IIf(prueba, "", vbCrLf & "Al volver a correr, elige 'Si' para saltar los completados."), _
-           vbCritical + vbSystemModal, "SAP EAC Update"
+    If Not testMode Then SetStatus current, "Error: " & errTxt
+    MsgBox "Stopped at project " & id & " (" & n & " of " & total & ")." & vbCrLf & _
+           "Reason: " & errTxt & vbCrLf & vbCrLf & _
+           IIf(testMode, "Nothing was executed. ", "Projects marked 'Completed' were already applied. ") & _
+           "Check SAP and go back to the menu tree with the Back button." & _
+           IIf(testMode, "", vbCrLf & "When you run it again, choose 'Yes' to skip completed projects."), _
+           vbCritical + vbSystemModal, APP_TITLE
 End Sub
 
 ' =====================================================================
-'  Proceso de UN proyecto. Empieza y termina en el arbol de nodos.
-'  prueba = True -> llena las pantallas pero NO ejecuta (F8) ni confirma.
+'  Process for ONE project. Starts and ends on the menu tree.
+'  testMode = True -> fills the screens but does NOT execute (F8) or confirm.
 ' =====================================================================
-Private Sub ProcesarProyecto(ses As Object, proyecto As String, version As String, _
-                             periodo As String, usaBeem As Boolean, fecha As String, _
-                             prueba As Boolean, titulo As String)
+Private Sub ProcessProject(ses As Object, project As String, version As String, _
+                           period As String, usesBeem As Boolean, fiscalDate As String, _
+                           testMode As Boolean, stepTitle As String)
     With ses
-        ' --- 1) Copy Between Plans (/DSN/010H nodo F00045) ---
-        AbrirNodo ses, "F00045"
-        LimpiarSelecciones ses
-        .findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = proyecto
+        ' --- 1) Copy Between Plans ---
+        OpenNode ses, "F00045"
+        ClearSelections ses
+        .findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = project
         .findById("wnd[0]").sendVKey 0
         .findById("wnd[0]/usr/radP_STP2").Select
         .findById("wnd[0]/usr/ctxtP_ECVSN").SetFocus
@@ -186,33 +187,32 @@ Private Sub ProcesarProyecto(ses As Object, proyecto As String, version As Strin
         .findById("wnd[1]").sendVKey 2
         .findById("wnd[0]/usr/ctxtS_TGVSN-LOW").Text = version
         .findById("wnd[0]").sendVKey 0
-        EjecutarPaso ses, prueba, 1, titulo & vbCrLf & "1) Copy Between Plans (F00045)" & vbCrLf & _
-                     "Proyecto: " & proyecto & " / Target version: " & version
+        ExecuteStep ses, testMode, 1, stepTitle & vbCrLf & "1) Copy Between Plans" & vbCrLf & _
+                    "Project: " & project & " / Target Version: " & version
 
-        ' --- Reporte ---
-        EjecutarReporte ses, version
+        ' --- Report YPSDSNPMBKRPT ---
+        RunReport ses, version
         .findById("wnd[0]/tbar[0]/btn[15]").press
 
-        ' --- Nodo F00043 ---
-        If Not prueba Then
-            AbrirNodo ses, "F00043"
-            Atras ses, 1
+        If Not testMode Then
+            OpenNode ses, "F00043"
+            GoBack ses, 1
         End If
 
-        ' --- 2) /DSN/010C Nodo F00044 (periodo / factor / snapshot) ---
-        AbrirNodo ses, "F00044"
-        PonerProyecto ses, proyecto
+        ' --- 2) Snapshot ---
+        OpenNode ses, "F00044"
+        SetProject ses, project
         .findById("wnd[0]").sendVKey 0
         .findById("wnd[0]/usr/ctxtP_FUPER").Text = "100"
-        .findById("wnd[0]/usr/ctxtP_PERIO").Text = periodo
+        .findById("wnd[0]/usr/ctxtP_PERIO").Text = period
         .findById("wnd[0]").sendVKey 0
-        EjecutarPaso ses, prueba, 2, titulo & vbCrLf & "2) Snapshot (F00044)" & vbCrLf & _
-                     "Factor: 100 / Periodo: " & periodo
+        ExecuteStep ses, testMode, 2, stepTitle & vbCrLf & "2) Snapshot" & vbCrLf & _
+                    "Factor: 100 / Period: " & period
 
-        ' --- 3) /DSN/010G Nodo F00046 (EAC Creation) ---
-        AbrirNodo ses, "F00046"
-        LimpiarSelecciones ses
-        PonerProyecto ses, proyecto
+        ' --- 3) EAC Creation ---
+        OpenNode ses, "F00046"
+        ClearSelections ses
+        SetProject ses, project
         .findById("wnd[0]").sendVKey 0
         .findById("wnd[0]/usr/radP_ETC4").Select
         .findById("wnd[0]").sendVKey 0
@@ -221,15 +221,15 @@ Private Sub ProcesarProyecto(ses As Object, proyecto As String, version As Strin
         .findById("wnd[1]").sendVKey 2
         .findById("wnd[0]").sendVKey 0
 
-        If usaBeem Then
-            ' ===== BEEM = YES: solo snapshot =====
-            EjecutarPaso ses, prueba, 0, titulo & vbCrLf & "3) EAC Creation (F00046) - BEEM Yes" & _
-                         vbCrLf & "Solo snapshot"
+        If usesBeem Then
+            ' ===== BEEM = YES: snapshot only =====
+            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "3) EAC Creation - BEEM Yes" & _
+                        vbCrLf & "Snapshot only"
 
-            ' --- 4) Copy Between Plans al reves (F00045) ---
-            AbrirNodo ses, "F00045"
-            LimpiarSelecciones ses
-            PonerProyecto ses, proyecto
+            ' --- 4) Copy Between Plans (Target Version -> EAC) ---
+            OpenNode ses, "F00045"
+            ClearSelections ses
+            SetProject ses, project
             .findById("wnd[0]").sendVKey 0
             .findById("wnd[0]/usr/radP_STP2").Select
             .findById("wnd[0]/usr/ctxtP_ECVSN").Text = version
@@ -237,12 +237,12 @@ Private Sub ProcesarProyecto(ses As Object, proyecto As String, version As Strin
             .findById("wnd[0]").sendVKey 0
             .findById("wnd[0]/usr/chkP_SADJ").Selected = False
             .findById("wnd[0]/usr/radP_SNOACT").Select
-            .findById("wnd[0]/usr/ctxtP_FRDAT").Text = fecha
+            .findById("wnd[0]/usr/ctxtP_FRDAT").Text = fiscalDate
             .findById("wnd[0]").sendVKey 0
-            EjecutarPaso ses, prueba, 0, titulo & vbCrLf & "4) Copy Between Plans al reves - BEEM Yes" & _
-                         vbCrLf & "EAC version: " & version & " / Target: EAC / Fecha: " & fecha
+            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "4) Copy Between Plans (" & version & _
+                        " -> EAC) - BEEM Yes" & vbCrLf & "Date: " & fiscalDate
         Else
-            ' ===== BEEM = NO: version EAC + Hold future plan =====
+            ' ===== BEEM = NO: EAC version + Hold future plan =====
             .findById("wnd[0]/usr/radP_ETC4").SetFocus
             .findById("wnd[0]/usr/radP_ETC4").Select
             .findById("wnd[0]/usr/ctxtP_ECVSN1").SetFocus
@@ -251,79 +251,79 @@ Private Sub ProcesarProyecto(ses As Object, proyecto As String, version As Strin
             .findById("wnd[1]").sendVKey 2
             .findById("wnd[0]/usr/chkP_HOLD").Selected = True
             .findById("wnd[0]/usr/chkP_HOLD").SetFocus
-            EjecutarPaso ses, prueba, 0, titulo & vbCrLf & "3) EAC Creation (F00046) - BEEM No" & _
-                         vbCrLf & "Version EAC (F4 fila 4) + Hold future plan"
+            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "3) EAC Creation - BEEM No" & _
+                        vbCrLf & "EAC version + Hold future plan"
         End If
 
-        ' --- Reporte final ---
-        EjecutarReporte ses, version
+        ' --- Final report YPSDSNPMBKRPT ---
+        RunReport ses, version
         .findById("wnd[0]/tbar[0]/btn[15]").press
     End With
 End Sub
 
-' Ejecuta (F8) la pantalla actual y regresa al arbol.
-' confirmar: 0 = sin pop-up, 1 = siempre pulsa "Si", 2 = pulsa "Si" solo si aparece.
-' En modo prueba NO ejecuta: muestra lo llenado y regresa 1 vez.
-Private Sub EjecutarPaso(ses As Object, prueba As Boolean, confirmar As Integer, texto As String)
-    If prueba Then
-        Pausa texto
-        Atras ses, 1
+' Executes (F8) the current screen and goes back to the menu tree.
+' confirm: 0 = no pop-up, 1 = always press "Yes", 2 = press "Yes" only if it appears.
+' In test mode it does NOT execute: shows what was filled and goes back once.
+Private Sub ExecuteStep(ses As Object, testMode As Boolean, confirm As Integer, msg As String)
+    If testMode Then
+        PauseTest msg
+        GoBack ses, 1
     Else
         ses.findById("wnd[0]/tbar[1]/btn[8]").press
-        If confirmar = 1 Then ses.findById("wnd[1]/usr/btnBUTTON_1").press
-        If confirmar = 2 Then ConfirmarPopup ses
-        Atras ses, 2
+        If confirm = 1 Then ses.findById("wnd[1]/usr/btnBUTTON_1").press
+        If confirm = 2 Then ConfirmPopup ses
+        GoBack ses, 2
     End If
 End Sub
 
 ' =====================================================================
-'  Utilerias
+'  Helpers
 ' =====================================================================
-Private Function Rango(nombre As String) As Range
-    Set Rango = ThisWorkbook.Names(nombre).RefersToRange
+Private Function NamedCell(rangeName As String) As Range
+    Set NamedCell = ThisWorkbook.Names(rangeName).RefersToRange
 End Function
 
-Private Sub Aviso(texto As String)
-    MsgBox texto, vbExclamation, "SAP EAC Update"
+Private Sub Warn(msg As String)
+    MsgBox msg, vbExclamation, APP_TITLE
 End Sub
 
-Private Sub PonerEstado(celda As Range, texto As String)
-    If celda Is Nothing Then Exit Sub
-    celda.Offset(0, 4).Value = texto
-    celda.Offset(0, 5).Value = Now
+Private Sub SetStatus(cell As Range, msg As String)
+    If cell Is Nothing Then Exit Sub
+    cell.Offset(0, 4).Value = msg
+    cell.Offset(0, 5).Value = Now
 End Sub
 
-Private Function ConectarSAP() As Object
+Private Function ConnectSAP() As Object
     Dim SapGuiAuto As Object, sapApp As Object, conn As Object
     On Error Resume Next
     Set SapGuiAuto = GetObject("SAPGUI")
     If Not SapGuiAuto Is Nothing Then Set sapApp = SapGuiAuto.GetScriptingEngine
     If Not sapApp Is Nothing Then Set conn = sapApp.Children(0)
-    If Not conn Is Nothing Then Set ConectarSAP = conn.Children(0)
+    If Not conn Is Nothing Then Set ConnectSAP = conn.Children(0)
     On Error GoTo 0
-    If ConectarSAP Is Nothing Then
-        Aviso "No se pudo conectar a SAP." & vbCrLf & _
-              "Abre SAP GUI, inicia sesion y verifica que SAP GUI Scripting este habilitado."
+    If ConnectSAP Is Nothing Then
+        Warn "Could not connect to SAP." & vbCrLf & _
+             "Open SAP GUI, log in and make sure SAP GUI Scripting is enabled."
     End If
 End Function
 
-Private Sub Pausa(texto As String)
-    If MsgBox(texto & vbCrLf & vbCrLf & "Revisa SAP." & vbCrLf & _
-              "Aceptar = seguir   /   Cancelar = detener", _
-              vbOKCancel + vbInformation + vbSystemModal, "MODO PRUEBA") = vbCancel Then
-        Err.Raise vbObjectError + 1, , "Detenido por el usuario"
+Private Sub PauseTest(msg As String)
+    If MsgBox(msg & vbCrLf & vbCrLf & "Check SAP." & vbCrLf & _
+              "OK = continue   /   Cancel = stop", _
+              vbOKCancel + vbInformation + vbSystemModal, "TEST MODE") = vbCancel Then
+        Err.Raise vbObjectError + 1, , "Stopped by user"
     End If
 End Sub
 
-Private Sub AbrirNodo(ses As Object, nodo As String)
+Private Sub OpenNode(ses As Object, node As String)
     With ses.findById("wnd[0]/usr/cntlIMAGE_CONTAINER/shellcont/shell/shellcont[0]/shell")
-        .selectedNode = nodo
-        .doubleClickNode nodo
+        .selectedNode = node
+        .doubleClickNode node
     End With
 End Sub
 
-Private Sub LimpiarSelecciones(ses As Object)
-    ' Borra WBS, Network/order y Activity que otra persona dejo guardados
+Private Sub ClearSelections(ses As Object)
+    ' Clears WBS, Network/order and Activity left over from other users
     With ses
         .findById("wnd[0]/usr/ctxtCN_PSPNR-LOW").Text = ""
         .findById("wnd[0]/usr/ctxtCN_NETNR-LOW").Text = ""
@@ -331,28 +331,28 @@ Private Sub LimpiarSelecciones(ses As Object)
     End With
 End Sub
 
-Private Sub PonerProyecto(ses As Object, proyecto As String)
-    ' Escribe el proyecto si la pantalla tiene el campo Project
-    Dim campo As Object
-    Set campo = ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW", False)
-    If Not campo Is Nothing Then campo.Text = proyecto
+Private Sub SetProject(ses As Object, project As String)
+    ' Writes the project only if the screen has a Project field
+    Dim fld As Object
+    Set fld = ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW", False)
+    If Not fld Is Nothing Then fld.Text = project
 End Sub
 
-Private Sub Atras(ses As Object, veces As Integer)
+Private Sub GoBack(ses As Object, times As Integer)
     Dim i As Integer
-    For i = 1 To veces
+    For i = 1 To times
         ses.findById("wnd[0]/tbar[0]/btn[15]").press
     Next i
 End Sub
 
-Private Sub ConfirmarPopup(ses As Object)
+Private Sub ConfirmPopup(ses As Object)
     Application.Wait Now + TimeSerial(0, 0, 1)
     If ses.Children.Count > 1 Then
         ses.findById("wnd[1]/usr/btnBUTTON_1").press
     End If
 End Sub
 
-Private Sub EjecutarReporte(ses As Object, version As String)
+Private Sub RunReport(ses As Object, version As String)
     With ses
         .findById("wnd[0]/tbar[0]/okcd").Text = "YPSDSNPMBKRPT"
         .findById("wnd[0]").sendVKey 0

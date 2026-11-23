@@ -190,10 +190,6 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
         ExecuteStep ses, testMode, 1, stepTitle & vbCrLf & "1) Copy Between Plans" & vbCrLf & _
                     "Project: " & project & " / Target Version: " & version
 
-        ' --- Report YPSDSNPMBKRPT ---
-        RunReport ses, version
-        .findById("wnd[0]/tbar[0]/btn[15]").press
-
         If Not testMode Then
             OpenNode ses, "F00043"
             GoBack ses, 1
@@ -255,9 +251,6 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
                         vbCrLf & "EAC version + Hold future plan"
         End If
 
-        ' --- Final report YPSDSNPMBKRPT ---
-        RunReport ses, version
-        .findById("wnd[0]/tbar[0]/btn[15]").press
     End With
 End Sub
 
@@ -350,19 +343,4 @@ Private Sub ConfirmPopup(ses As Object)
     If ses.Children.Count > 1 Then
         ses.findById("wnd[1]/usr/btnBUTTON_1").press
     End If
-End Sub
-
-Private Sub RunReport(ses As Object, version As String)
-    With ses
-        .findById("wnd[0]/tbar[0]/okcd").Text = "YPSDSNPMBKRPT"
-        .findById("wnd[0]").sendVKey 0
-        .findById("wnd[0]").sendVKey 0
-        .findById("wnd[0]/usr/ctxtPAR_07").Text = version
-        .findById("wnd[0]").sendVKey 0
-        .findById("wnd[0]").sendVKey 0
-        .findById("wnd[0]/tbar[1]/btn[8]").press
-        .findById("wnd[0]/usr/cntlCONTAINER/shellcont/shell/shellcont[1]/shell/shellcont[1]/shell/shellcont[1]/shell").topNode = "          2"
-        .findById("wnd[0]/tbar[0]/btn[15]").press
-        .findById("wnd[1]/usr/btnSPOP-OPTION1").press
-    End With
 End Sub

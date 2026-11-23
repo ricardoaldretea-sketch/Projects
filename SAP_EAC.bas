@@ -250,7 +250,6 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
             ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "3) EAC Creation - BEEM No" & _
                         vbCrLf & "EAC version + Hold future plan"
         End If
-
     End With
 End Sub
 

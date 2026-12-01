@@ -23,6 +23,11 @@ TEMPLATES = {
     "invoice-generator": "builders.invoice_generator",
     "monthly-budget": "builders.monthly_budget",
     "gantt-chart-planner": "builders.gantt_chart_planner",
+    "raid-log": "builders.raid_log",
+    "evm-tracker": "builders.evm_tracker",
+    "project-budget-tracker": "builders.project_budget",
+    "resource-capacity-planner": "builders.resource_capacity",
+    "milestone-tracker": "builders.milestone_tracker",
 }
 
 

@@ -183,3 +183,85 @@ def run_builder(module) -> list[Path]:
         module.build(ctx)
         outs.append(save(ctx))
     return outs
+
+
+# ---------------------------------------------------------------- shared sheet helpers
+def dashboard_sheet(ctx: BuildContext, title: str, subtitle: str, nav, index=None, cols=12):
+    """Standard dashboard canvas: 12 equal columns (B..M), KPI tiles span 3 columns."""
+    ws = ctx.wb.create_sheet("Dashboard", index) if index is not None else ctx.wb.create_sheet("Dashboard")
+    S.setup_sheet(ws, title, subtitle, {S.col(c): 12.5 for c in range(2, 2 + cols)},
+                  band_to_col=1 + cols)
+    ws.column_dimensions[S.col(2 + cols)].width = 2.5
+    S.nav_links(ws, 5, 2, nav)
+    return ws
+
+
+def kpi_row(ws, row: int, tiles):
+    """tiles: list of (label, formula, fmt) - up to 4, each 3 columns wide."""
+    for i, (label, formula, fmt) in enumerate(tiles):
+        S.kpi(ws, row, 2 + i * 3, label, formula, fmt, span=3)
+
+
+def table_block(ws, top: int, left: int, headers: list[str], n_rows: int,
+                inputs: dict | None = None, formulas: dict | None = None, row_height=18):
+    """Header + n_rows. inputs: {col_offset: (fmt, align)}; formulas: {col_offset:
+    (template using {r}, fmt, align)}. Returns (first_row, last_row)."""
+    S.header_row(ws, top, left, headers, height=30)
+    first, last = top + 1, top + n_rows
+    for r in range(first, last + 1):
+        ws.row_dimensions[r].height = row_height
+        for off, (fmt, align) in (inputs or {}).items():
+            S.style_input(ws.cell(r, left + off), fmt, align)
+        for off, (tpl, fmt, align) in (formulas or {}).items():
+            c = ws.cell(r, left + off, tpl.format(r=r))
+            S.style_calc(c, fmt, align)
+    return first, last
+
+
+def bar_chart(ws, anchor, title, data_ref, cats_ref, colors, kind="col", money=False,
+              pct=False, width=14.5, height=7.2, legend=True, stacked=False):
+    from openpyxl.chart import BarChart
+    ch = BarChart()
+    ch.type = kind
+    if stacked:
+        ch.grouping, ch.overlap = "stacked", 100
+    ch.add_data(data_ref, titles_from_data=True)
+    ch.set_categories(cats_ref)
+    S.chart_defaults(ch, title)
+    if not legend:
+        ch.legend = None
+    if money:
+        S.axis_format(ch.y_axis, '"$"#,##0')
+    if pct:
+        S.axis_format(ch.y_axis, "0%")
+    ch.gapWidth = 60
+    for s, c in zip(ch.series, colors):
+        s.graphicalProperties.solidFill = c
+        s.graphicalProperties.line.solidFill = c
+    ch.height, ch.width = height, width
+    ws.add_chart(ch, anchor)
+    return ch
+
+
+def line_chart(ws, anchor, title, data_ref, cats_ref, colors, money=False, width=14.5,
+               height=7.2, dashed=(), number_format=None, date_axis=False):
+    from openpyxl.chart import LineChart
+    ch = LineChart()
+    ch.add_data(data_ref, titles_from_data=True)
+    ch.set_categories(cats_ref)
+    S.chart_defaults(ch, title)
+    if money:
+        S.axis_format(ch.y_axis, '"$"#,##0')
+    if number_format:
+        S.axis_format(ch.y_axis, number_format)
+    for i, (s, c) in enumerate(zip(ch.series, colors)):
+        s.graphicalProperties.line.solidFill = c
+        s.graphicalProperties.line.width = 28575  # 2.25 pt
+        s.smooth = False
+        if i in dashed:
+            s.graphicalProperties.line.dashStyle = "dash"
+    ch.visible_cells_only = False   # chart helper columns may be hidden
+    ch.display_blanks = "gap"
+    ch.height, ch.width = height, width
+    ws.add_chart(ch, anchor)
+    return ch

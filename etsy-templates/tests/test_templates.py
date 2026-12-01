@@ -16,6 +16,23 @@ BANNED_VBA = [r"\bShell\b", r"\bKill\b", r"CreateObject", r"GetObject", r"\bDecl
               r"\.Delete\b", r"FollowHyperlink", r"Workbooks\.Open"]
 
 
+def allowed_na_cells(path):
+    """Cells inside names starting with chartna_ may hold #N/A on purpose: they are
+    hidden chart helper columns (Excel draws #N/A as a gap in line charts)."""
+    from openpyxl.utils.cell import range_boundaries, get_column_letter
+    wb = load_workbook(path)
+    cells = set()
+    for name, dn in wb.defined_names.items():
+        if not name.lower().startswith("chartna_"):
+            continue
+        for sheet, ref in dn.destinations:
+            c1, r1, c2, r2 = range_boundaries(ref.replace("$", ""))
+            for c in range(c1, c2 + 1):
+                for r in range(r1, r2 + 1):
+                    cells.add(f"{sheet}!{get_column_letter(c)}{r}")
+    return cells
+
+
 def xlsx_path(slug):
     return ROOT / "dist" / slug / f"{manifest(slug)['name']}.xlsx"
 
@@ -52,8 +69,14 @@ def test_no_formula_errors(slug, empty):
     if not formula_check.find_recalc():
         pytest.skip("LibreOffice recalc script not available (set XLSX_RECALC)")
     r = formula_check.check(xlsx_path(slug), empty=empty)
-    assert r.get("status") == "success", r
-    assert r["total_errors"] == 0, r["error_summary"]
+    assert "error" not in r, r
+    allowed = allowed_na_cells(xlsx_path(slug))
+    bad = {k: [loc for loc in v["locations"] if loc not in allowed]
+           for k, v in r.get("error_summary", {}).items()}
+    bad = {k: v for k, v in bad.items() if v}
+    listed = sum(len(v["locations"]) for v in r.get("error_summary", {}).values())
+    assert listed == r["total_errors"], "error list truncated; cannot verify"
+    assert not bad, bad
     assert not r.get("not_computed"), r["not_computed"]
 
 

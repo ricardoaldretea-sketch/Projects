@@ -39,7 +39,8 @@ def clear_sample(path: Path):
         for sheet, ref in dn.destinations:
             for row in wb[sheet][ref.replace("$", "")]:
                 for c in row:
-                    c.value = None
+                    if c.__class__.__name__ != "MergedCell":
+                        c.value = None
     wb.save(path)
 
 

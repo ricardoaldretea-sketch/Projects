@@ -142,6 +142,65 @@ Public Sub ProtectAll()
     Next ws
 End Sub
 
+' Writes one row of values into the first empty row of a named input range.
+' Returns the sheet row used (0 if the range is full).
+Public Function AppendRow(ByVal dataName As String, ByVal values As Variant) As Long
+    Dim rng As Range, r As Long, i As Long
+    Set rng = N(dataName)
+    r = NextEmptyRow(rng.Columns(1))
+    If r = 0 Then Exit Function
+    UnprotectSheet rng.Worksheet
+    For i = LBound(values) To UBound(values)
+        rng.Worksheet.Cells(r, rng.Column + i - LBound(values)).Value = values(i)
+    Next i
+    ProtectSheet rng.Worksheet
+    AppendRow = r
+End Function
+
+' Moves rows of a named input range whose column keyCol (1-based) equals keyValue
+' into another named range with the same width (e.g. an Archive sheet), then closes
+' the gaps. Only values move; formulas beside the ranges are untouched.
+' Returns the number of rows moved.
+Public Function ArchiveRows(ByVal dataName As String, ByVal keyCol As Long, _
+                            ByVal keyValue As String, ByVal archiveName As String) As Long
+    Dim src As Range, dst As Range, v As Variant, keep() As Variant
+    Dim i As Long, j As Long, nKeep As Long, nMoved As Long, r As Long
+    Set src = N(dataName)
+    Set dst = N(archiveName)
+    v = src.Value
+    ReDim keep(1 To UBound(v, 1), 1 To UBound(v, 2))
+    UnprotectSheet dst.Worksheet
+    UnprotectSheet src.Worksheet
+    For i = 1 To UBound(v, 1)
+        If Len(CStr(v(i, 1))) > 0 Then
+            r = 0
+            If CStr(v(i, keyCol)) = keyValue Then r = NextEmptyRow(dst.Columns(1))
+            If r > 0 Then   ' archive full (r = 0): the row simply stays where it is
+                For j = 1 To UBound(v, 2)
+                    dst.Worksheet.Cells(r, dst.Column + j - 1).Value = v(i, j)
+                Next j
+                nMoved = nMoved + 1
+            Else
+                nKeep = nKeep + 1
+                For j = 1 To UBound(v, 2)
+                    keep(nKeep, j) = v(i, j)
+                Next j
+            End If
+        End If
+    Next i
+    src.ClearContents
+    If nKeep > 0 Then src.Resize(nKeep).Value = keep
+    ProtectSheet src.Worksheet
+    ProtectSheet dst.Worksheet
+    ArchiveRows = nMoved
+End Function
+
+' Exports any sheet as PDF and tells the user where it went.
+Public Sub ExportReport(ByVal sheetName As String, ByVal fileName As String)
+    Dim p As String
+    If ExportSheetPdf(ThisWorkbook.Worksheets(sheetName), fileName, p) Then Notify "Saved: " & p
+End Sub
+
 Public Sub GoToSheet(ByVal sheetName As String)
     ThisWorkbook.Worksheets(sheetName).Activate
     ThisWorkbook.Worksheets(sheetName).Range("A1").Select

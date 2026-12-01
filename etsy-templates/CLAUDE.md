@@ -59,6 +59,8 @@ python -m pytest tests -q        # test_templates (cualquier SO) + test_com (sol
 - Rangos con nombre: todo el VBA y las pruebas usan nombres, nunca direcciones fijas. Los nombres
   `smp_*` son los datos de ejemplo que borra "Clear Sample Data".
 - Las macros llaman `SetTestMode True, <carpeta>` en pruebas: sin MsgBox ni diálogos.
+- Estilo (pedido de Ricardo): claro y editorial. NADA de bandas oscuras con letra blanca. Títulos serif
+  (Georgia), encabezados de tabla en piedra clara, paleta verde bosque + arena + carbón.
 - Revisión visual: renderizar con LibreOffice a PDF/PNG y revisar cada hoja antes de dar por buena
   una plantilla (estética profesional = requisito, no extra).
 
@@ -81,7 +83,7 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [x] CLAUDE.md
 - [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
 - [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
-- [ ] Fase 2: piloto (3 plantillas: invoice-generator, monthly-budget, gantt-chart-planner; construidas, falta COM/.xlsm en Windows y revisión de Ricardo)
-- [ ] Fase 3: escalar catálogo
+- [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
+- [ ] Fase 3: escalar catálogo. Lote 1 (Project Control #2-#6: evm-tracker, raid-log, project-budget-tracker, resource-capacity-planner, milestone-tracker) construido; faltan lotes de Small Business, Personal Finance y Freelancers
 - [ ] Fase 4: assets para Etsy
 - [ ] Fase 5: integración con Etsy (solo borradores)

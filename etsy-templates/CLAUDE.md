@@ -63,7 +63,7 @@ scripts/       utilidades (p. ej. phase0_check.py)
 
 - [x] CLAUDE.md
 - [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
-- [ ] Fase 1: investigación y catálogo
+- [ ] Fase 1: investigación y catálogo (propuesta en docs/catalog.md, pendiente de aprobación)
 - [ ] Fase 2: piloto (3 plantillas)
 - [ ] Fase 3: escalar catálogo
 - [ ] Fase 4: assets para Etsy

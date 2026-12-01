@@ -187,7 +187,7 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
         .findById("wnd[1]").sendVKey 2
         .findById("wnd[0]/usr/ctxtS_TGVSN-LOW").Text = version
         .findById("wnd[0]").sendVKey 0
-        ExecuteStep ses, testMode, 1, stepTitle & vbCrLf & "1) Copy Between Plans" & vbCrLf & _
+        ExecuteStep ses, testMode, True, stepTitle & vbCrLf & "1) Copy Between Plans" & vbCrLf & _
                     "Project: " & project & " / Target Version: " & version
 
         If Not testMode Then
@@ -202,7 +202,7 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
         .findById("wnd[0]/usr/ctxtP_FUPER").Text = "100"
         .findById("wnd[0]/usr/ctxtP_PERIO").Text = period
         .findById("wnd[0]").sendVKey 0
-        ExecuteStep ses, testMode, 2, stepTitle & vbCrLf & "2) Snapshot" & vbCrLf & _
+        ExecuteStep ses, testMode, True, stepTitle & vbCrLf & "2) Snapshot" & vbCrLf & _
                     "Factor: 100 / Period: " & period
 
         ' --- 3) EAC Creation ---
@@ -219,7 +219,7 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
 
         If usesBeem Then
             ' ===== BEEM = YES: snapshot only =====
-            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "3) EAC Creation - BEEM Yes" & _
+            ExecuteStep ses, testMode, False, stepTitle & vbCrLf & "3) EAC Creation - BEEM Yes" & _
                         vbCrLf & "Snapshot only"
 
             ' --- 4) Copy Between Plans (Target Version -> EAC) ---
@@ -235,7 +235,7 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
             .findById("wnd[0]/usr/radP_SNOACT").Select
             .findById("wnd[0]/usr/ctxtP_FRDAT").Text = fiscalDate
             .findById("wnd[0]").sendVKey 0
-            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "4) Copy Between Plans (" & version & _
+            ExecuteStep ses, testMode, True, stepTitle & vbCrLf & "4) Copy Between Plans (" & version & _
                         " -> EAC) - BEEM Yes" & vbCrLf & "Date: " & fiscalDate
         Else
             ' ===== BEEM = NO: EAC version + Hold future plan =====
@@ -247,23 +247,23 @@ Private Sub ProcessProject(ses As Object, project As String, version As String, 
             .findById("wnd[1]").sendVKey 2
             .findById("wnd[0]/usr/chkP_HOLD").Selected = True
             .findById("wnd[0]/usr/chkP_HOLD").SetFocus
-            ExecuteStep ses, testMode, 0, stepTitle & vbCrLf & "3) EAC Creation - BEEM No" & _
+            ExecuteStep ses, testMode, False, stepTitle & vbCrLf & "3) EAC Creation - BEEM No" & _
                         vbCrLf & "EAC version + Hold future plan"
         End If
     End With
 End Sub
 
 ' Executes (F8) the current screen and goes back to the menu tree.
-' confirm: 0 = no pop-up, 1 = always press "Yes", 2 = press "Yes" only if it appears.
+' popupYes = True -> if a confirmation pop-up appears, press "Yes"; if none appears, just continue
+'   (e.g. Copy Between Plans has no pop-up when the Target Version was never used before).
 ' In test mode it does NOT execute: shows what was filled and goes back once.
-Private Sub ExecuteStep(ses As Object, testMode As Boolean, confirm As Integer, msg As String)
+Private Sub ExecuteStep(ses As Object, testMode As Boolean, popupYes As Boolean, msg As String)
     If testMode Then
         PauseTest msg
         GoBack ses, 1
     Else
         ses.findById("wnd[0]/tbar[1]/btn[8]").press
-        If confirm = 1 Then ses.findById("wnd[1]/usr/btnBUTTON_1").press
-        If confirm = 2 Then ConfirmPopup ses
+        If popupYes Then ConfirmPopup ses
         GoBack ses, 2
     End If
 End Sub
@@ -338,8 +338,9 @@ Private Sub GoBack(ses As Object, times As Integer)
 End Sub
 
 Private Sub ConfirmPopup(ses As Object)
+    ' Presses "Yes" only if the confirmation pop-up is there; otherwise does nothing
+    Dim btnYes As Object
     Application.Wait Now + TimeSerial(0, 0, 1)
-    If ses.Children.Count > 1 Then
-        ses.findById("wnd[1]/usr/btnBUTTON_1").press
-    End If
+    Set btnYes = ses.findById("wnd[1]/usr/btnBUTTON_1", False)
+    If Not btnYes Is Nothing Then btnYes.press
 End Sub

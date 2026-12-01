@@ -84,11 +84,53 @@ def import_vba_modules(wb, module_paths: list[Path]) -> None:
 
 def add_macro_button(ws, macro: str, caption: str, left: float, top: float,
                      width: float = 140, height: float = 28):
-    """Form-control button (works in Excel for Windows and Mac)."""
+    """Plain form-control button (used by the Phase 0 smoke test)."""
     btn = ws.Buttons().Add(left, top, width, height)
     btn.OnAction = macro
     btn.Characters().Text = caption
     return btn
+
+
+def _excel_rgb(hex_color: str) -> int:
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (0, 2, 4))
+    return r + g * 256 + b * 65536
+
+
+MSO_ROUNDED_RECT = 5
+MSO_ALIGN_CENTER = 2
+MSO_ANCHOR_MIDDLE = 3
+XL_MOVE = 2
+
+
+def add_shape_button(ws, rng, macro: str, caption: str, style: dict, secondary=False):
+    """Styled rounded-rectangle button covering `rng`, wired to `macro`.
+
+    Shapes with OnAction work in Excel for Windows and Mac and keep working on
+    protected sheets."""
+    pad = 2
+    shp = ws.Shapes.AddShape(MSO_ROUNDED_RECT, rng.Left + pad, rng.Top + pad,
+                             rng.Width - 2 * pad, rng.Height - 2 * pad)
+    shp.Name = f"btn_{macro}"
+    try:
+        shp.Adjustments.SetItem(1, 0.25)   # softer corners; cosmetic, ignore if unsupported
+    except Exception:
+        pass
+    shp.Fill.ForeColor.RGB = _excel_rgb(style["fill_secondary"] if secondary else style["fill"])
+    shp.Line.Visible = False
+    shp.Shadow.Visible = False
+    tr = shp.TextFrame2.TextRange
+    tr.Text = caption
+    tr.Font.Name = "Arial"
+    tr.Font.Size = style.get("font_size", 10)
+    tr.Font.Bold = True
+    tr.Font.Fill.ForeColor.RGB = _excel_rgb(style["font"])
+    tr.ParagraphFormat.Alignment = MSO_ALIGN_CENTER
+    shp.TextFrame2.VerticalAnchor = MSO_ANCHOR_MIDDLE
+    shp.TextFrame2.MarginLeft = shp.TextFrame2.MarginRight = 2
+    shp.Placement = XL_MOVE
+    shp.OnAction = macro
+    shp.AlternativeText = f"Button: {caption}"
+    return shp
 
 
 def open_workbook(app, path: Path):

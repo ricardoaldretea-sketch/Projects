@@ -45,6 +45,23 @@ ajusta y publica cada listing manualmente.
 - Etsy Open API v3: confirmar endpoints y valores válidos en developers.etsy.com antes de
   programar; no asumir desde memoria. Límite: 5 archivos digitales de 20 MB por listing.
 
+## Cómo construir y probar
+
+```
+python src/build.py              # .xlsx + guía PDF + README; en Windows con Excel también la .xlsm
+python src/build.py --no-com     # sin Excel (Linux/Mac/nube)
+python -m pytest tests -q        # test_templates (cualquier SO) + test_com (solo Windows+Excel)
+```
+
+- Cada builder (`src/builders/<slug>.py`) expone `SPEC` (textos de Start Here y de la guía) y `build(ctx)`.
+  Se ejecuta dos veces: `ctx.macro=True` (base de la .xlsm, botones en `build/<slug>/manifest.json`)
+  y `ctx.macro=False` (la .xlsx final).
+- Rangos con nombre: todo el VBA y las pruebas usan nombres, nunca direcciones fijas. Los nombres
+  `smp_*` son los datos de ejemplo que borra "Clear Sample Data".
+- Las macros llaman `SetTestMode True, <carpeta>` en pruebas: sin MsgBox ni diálogos.
+- Revisión visual: renderizar con LibreOffice a PDF/PNG y revisar cada hoja antes de dar por buena
+  una plantilla (estética profesional = requisito, no extra).
+
 ## Estructura
 
 ```
@@ -63,8 +80,8 @@ scripts/       utilidades (p. ej. phase0_check.py)
 
 - [x] CLAUDE.md
 - [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
-- [ ] Fase 1: investigación y catálogo (propuesta en docs/catalog.md, pendiente de aprobación)
-- [ ] Fase 2: piloto (3 plantillas)
+- [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
+- [ ] Fase 2: piloto (3 plantillas: invoice-generator, monthly-budget, gantt-chart-planner; construidas, falta COM/.xlsm en Windows y revisión de Ricardo)
 - [ ] Fase 3: escalar catálogo
 - [ ] Fase 4: assets para Etsy
 - [ ] Fase 5: integración con Etsy (solo borradores)

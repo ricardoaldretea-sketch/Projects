@@ -1,0 +1,85 @@
+"""Checks that run on any OS (no Excel needed). Build first: python src/build.py --no-com"""
+import re
+import zipfile
+
+import pymupdf
+import pytest
+from openpyxl import load_workbook
+
+from conftest import ROOT, manifest
+
+import formula_check
+
+BANNED_VBA = [r"\bShell\b", r"\bKill\b", r"CreateObject", r"GetObject", r"\bDeclare\b",
+              r"SaveSetting", r"DeleteSetting", r"GetSetting", r"URLDownload", r"XMLHTTP",
+              r"WinHttp", r"FileSystemObject", r"\bRmDir\b", r"\bEnviron\b", r"Password",
+              r"\.Delete\b", r"FollowHyperlink", r"Workbooks\.Open"]
+
+
+def xlsx_path(slug):
+    return ROOT / "dist" / slug / f"{manifest(slug)['name']}.xlsx"
+
+
+def test_xlsx_has_no_macros(slug):
+    with zipfile.ZipFile(xlsx_path(slug)) as z:
+        names = z.namelist()
+        assert not any("vbaProject" in n for n in names)
+        assert "macroEnabled" not in z.read("[Content_Types].xml").decode()
+
+
+def test_xlsx_structure(slug):
+    wb = load_workbook(xlsx_path(slug))
+    assert wb.sheetnames[0] == "Start Here"
+    links = 0
+    for ws in wb.worksheets:
+        assert ws.protection.sheet, f"{ws.title} should be protected"
+        for row in ws.iter_rows():
+            for c in row:
+                if c.hyperlink:
+                    assert c.hyperlink.location, f"{ws.title}!{c.coordinate}: not an in-book link"
+                    target = c.hyperlink.location.split("!")[0].strip("'")
+                    assert target in wb.sheetnames, f"broken link to {target}"
+                    links += 1
+    assert links >= 5, "navigation links missing"
+    for name, dn in wb.defined_names.items():
+        for sheet, _ in dn.destinations:
+            assert sheet in wb.sheetnames, f"name {name} points to missing sheet {sheet}"
+    assert any(n.startswith("smp_") for n in wb.defined_names), "no sample-data ranges"
+
+
+@pytest.mark.parametrize("empty", [False, True], ids=["sample", "empty"])
+def test_no_formula_errors(slug, empty):
+    if not formula_check.find_recalc():
+        pytest.skip("LibreOffice recalc script not available (set XLSX_RECALC)")
+    r = formula_check.check(xlsx_path(slug), empty=empty)
+    assert r.get("status") == "success", r
+    assert r["total_errors"] == 0, r["error_summary"]
+    assert not r.get("not_computed"), r["not_computed"]
+
+
+def test_docs(slug):
+    d = ROOT / "dist" / slug
+    name = manifest(slug)["name"]
+    doc = pymupdf.open(d / f"{name} - User Guide.pdf")
+    assert 2 <= len(doc) <= 4
+    text = "".join(p.get_text() for p in doc)
+    assert "Unblock" in text and "Enable Content" in text
+    assert (d / "README.txt").read_text().startswith(name.upper())
+
+
+def test_vba_is_safe_readable_and_complete(slug):
+    m = manifest(slug)
+    code = ""
+    for rel in m["vba_modules"]:
+        raw = (ROOT / "src" / "vba" / rel).read_bytes()
+        assert raw.isascii(), f"{rel} must be ASCII"
+        assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b""), f"{rel} must be CRLF"
+        text = raw.decode()
+        assert text.startswith("Attribute VB_Name")
+        for pat in BANNED_VBA:
+            assert not re.search(pat, text), f"{rel}: forbidden pattern {pat}"
+        code += text
+    defined = set(re.findall(r"Public Sub (\w+)\(", code))
+    for b in m["buttons"]:
+        assert b["macro"] in defined, f"button {b['caption']} -> missing macro {b['macro']}"
+    assert "ClearSampleData" in defined and "ProtectAll" in defined

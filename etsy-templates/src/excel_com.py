@@ -116,14 +116,19 @@ def add_shape_button(ws, rng, macro: str, caption: str, style: dict, secondary=F
     except Exception:
         pass
     shp.Fill.ForeColor.RGB = _excel_rgb(style["fill_secondary"] if secondary else style["fill"])
-    shp.Line.Visible = False
+    if secondary:
+        shp.Line.Visible = True
+        shp.Line.ForeColor.RGB = _excel_rgb(style["line_secondary"])
+        shp.Line.Weight = 0.75
+    else:
+        shp.Line.Visible = False
     shp.Shadow.Visible = False
     tr = shp.TextFrame2.TextRange
     tr.Text = caption
     tr.Font.Name = "Arial"
     tr.Font.Size = style.get("font_size", 10)
     tr.Font.Bold = True
-    tr.Font.Fill.ForeColor.RGB = _excel_rgb(style["font"])
+    tr.Font.Fill.ForeColor.RGB = _excel_rgb(style["font_secondary"] if secondary else style["font"])
     tr.ParagraphFormat.Alignment = MSO_ALIGN_CENTER
     shp.TextFrame2.VerticalAnchor = MSO_ANCHOR_MIDDLE
     shp.TextFrame2.MarginLeft = shp.TextFrame2.MarginRight = 2

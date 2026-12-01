@@ -187,14 +187,14 @@ def build(ctx: BuildContext):
     S.setup_sheet(inv, "", "", {"B": 22, "C": 36, "D": 8, "E": 18, "F": 16, "G": 2.5,
                                 "H": 14, "I": 14, "J": 14}, band_to_col=7)
     inv["B2"] = "=set_BizName"
-    inv["B2"].font = S.font(18, True, S.WHITE)
+    inv["B2"].font = S.serif(22, False, S.INK)
     inv["B3"] = '=set_Addr1&"  ·  "&set_Addr2&"  ·  "&set_Email&"  ·  "&set_Phone'
-    inv["B3"].font = S.font(9, color="C9D2E3")
+    inv["B3"].font = S.font(9, color=S.MUTED)
     inv["F2"] = "INVOICE"
-    inv["F2"].font = S.font(20, True, S.WHITE)
-    inv["F2"].alignment = Alignment(horizontal="right", vertical="center")
+    inv["F2"].font = S.serif(26, False, S.ACCENT)
+    inv["F2"].alignment = Alignment(horizontal="right", vertical="bottom")
     inv["F3"] = "=set_Web"
-    inv["F3"].font = S.font(9, color="C9D2E3")
+    inv["F3"].font = S.font(9, color=S.MUTED)
     inv["F3"].alignment = Alignment(horizontal="right")
 
     S.nav_links(inv, 5, 8, [("Register", "Register"), ("Dashboard", "Dashboard"),
@@ -276,8 +276,13 @@ def build(ctx: BuildContext):
             S.style_calc(c, S.FMT_MONEY, S.RIGHT, bold=True)
         ctx.name(inv, name, f"F{r}")
     tot = inv.cell(t + 4, 6)
-    tot.fill, tot.font = S.fill(S.INK), S.font(12, True, S.WHITE)
-    inv.cell(t + 4, 5).font = S.font(11, True, S.INK)
+    from openpyxl.styles import Border, Side
+    tot.fill, tot.font = S.fill(S.ACCENT_LIGHT), S.serif(14, True, S.INK)
+    for cc in (5, 6):
+        inv.cell(t + 4, cc).border = Border(top=Side(style="medium", color=S.INK),
+                                            bottom=Side(style="thin", color=S.INK))
+    inv.cell(t + 4, 5).font = S.font(10, True, S.INK)
+    inv.row_dimensions[t + 4].height = 24
     S.number_validation(inv, f"F{t + 1}", "decimal", 0, None, "Enter a discount amount.")
     S.number_validation(inv, f"F{t + 3}", "decimal", 0, None, "Enter a shipping amount.")
 
@@ -308,7 +313,7 @@ def build(ctx: BuildContext):
                    "J": 13, "K": 10, "L": 12, "M": 10, "N": 10}, band_to_col=14)
     S.nav_links(rg, 5, 2, [("< Start Here", "Start Here"), ("Invoice", "Invoice"),
                            ("Dashboard", "Dashboard")])
-    ctx.button(rg, "F5:G5", "MarkPaid", "Mark Paid")
+    ctx.button(rg, "J5:K5", "MarkPaid", "Mark Paid")
     S.header_row(rg, 6, 2, ["Invoice #", "Date", "Customer", "Due Date", "Subtotal",
                             "Discount", "Tax", "Shipping", "Total", "Status", "Paid Date",
                             "Days Overdue", "Aging"], height=30)
@@ -398,7 +403,7 @@ def build(ctx: BuildContext):
     ]
     for c, label, f in tiles:
         S.kpi(db, 7, c, label, f, S.FMT_MONEY0, span=3)
-    db.cell(8, 11).font = S.font(16, True, S.BAD)
+    db.cell(8, 11).font = S.serif(20, False, S.BAD)
 
     S.section(db, 10, 2, "By month", span=3)
     S.header_row(db, 11, 2, ["Month", "Invoiced", "Collected"])
@@ -451,7 +456,7 @@ def build(ctx: BuildContext):
     S.axis_format(ch.y_axis, '"$"#,##0')
     ch.gapWidth = 60
     ch.series[0].graphicalProperties.solidFill = S.ACCENT
-    ch.series[1].graphicalProperties.solidFill = S.INK
+    ch.series[1].graphicalProperties.solidFill = S.SAND
     ch.height, ch.width = 7.2, 14.5
     db.add_chart(ch, "B27")
 
@@ -464,10 +469,10 @@ def build(ctx: BuildContext):
     ch2.gapWidth = 60
     ch2.x_axis.scaling.orientation = "maxMin"
     S.axis_format(ch2.y_axis, '"$"#,##0')
-    ch2.series[0].graphicalProperties.solidFill = S.WARN
+    ch2.series[0].graphicalProperties.solidFill = S.SAND
     ch2.height, ch2.width = 7.2, 14.5
     db.add_chart(ch2, "H27")
-    S.print_setup(db, "A1:N42", landscape=True)
+    S.print_setup(db, "A1:N46", landscape=True, fit_tall=1)
     S.protect(db)
 
     order = ["Start Here", "Invoice", "Register", "Dashboard", "Customers", "Items", "Settings"]

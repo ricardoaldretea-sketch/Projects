@@ -15,16 +15,17 @@ import style as S
 from builders.common import DIST, TemplateSpec
 
 INK, ACCENT, ACCENT_DARK = (colors.HexColor("#" + c) for c in (S.INK, S.ACCENT, S.ACCENT_DARK))
-LIGHT, BAND, MUTED = (colors.HexColor("#" + c) for c in (S.ACCENT_LIGHT, S.BAND, S.MUTED))
+LIGHT, BAND, MUTED = (colors.HexColor("#" + c) for c in (S.PAPER, S.BAND, S.MUTED))
 INPUT = colors.HexColor("#" + S.INPUT_FILL)
+STONE, RULE = colors.HexColor("#" + S.STONE), colors.HexColor("#" + S.RULE)
 
 base = dict(fontName="Helvetica", fontSize=10, leading=14, textColor=INK)
 st = {
     "body": ParagraphStyle("body", **base),
     "small": ParagraphStyle("small", **{**base, "fontSize": 8.5, "leading": 11, "textColor": MUTED}),
-    "h1": ParagraphStyle("h1", **{**base, "fontName": "Helvetica-Bold", "fontSize": 13,
-                                  "leading": 16, "textColor": ACCENT_DARK, "spaceBefore": 12,
-                                  "spaceAfter": 5}),
+    "h1": ParagraphStyle("h1", **{**base, "fontName": "Times-Bold", "fontSize": 15,
+                                  "leading": 18, "textColor": INK, "spaceBefore": 14,
+                                  "spaceAfter": 6}),
     "h2": ParagraphStyle("h2", **{**base, "fontName": "Helvetica-Bold", "fontSize": 10.5,
                                   "spaceBefore": 6, "spaceAfter": 2}),
     "cell": ParagraphStyle("cell", **{**base, "fontSize": 9, "leading": 12}),
@@ -45,7 +46,7 @@ def callout(title, lines):
     t = Table(rows, colWidths=[6.9 * inch])
     t.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), LIGHT),
-        ("LINEBEFORE", (0, 0), (0, -1), 3, ACCENT),
+        ("LINEBEFORE", (0, 0), (0, -1), 2, ACCENT),
         ("LEFTPADDING", (0, 0), (-1, -1), 10), ("TOPPADDING", (0, 0), (-1, -1), 3),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ]))
@@ -53,16 +54,17 @@ def callout(title, lines):
 
 
 def two_col(rows, widths=(1.8, 5.1), header=None):
-    data = ([[Paragraph(f"<b>{h}</b>", ParagraphStyle("hh", parent=st["cellb"],
-                                                       textColor=colors.white)) for h in header]]
+    data = ([[Paragraph(f"<b>{h.upper()}</b>", ParagraphStyle("hh", parent=st["cellb"],
+                                                               fontSize=8)) for h in header]]
             if header else [])
     data += [[Paragraph(f"<b>{a}</b>", st["cell"]), Paragraph(b, st["cell"])] for a, b in rows]
     t = Table(data, colWidths=[w * inch for w in widths])
-    style = [("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#" + S.BORDER)),
+    style = [("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#" + S.BORDER)),
              ("VALIGN", (0, 0), (-1, -1), "TOP"), ("TOPPADDING", (0, 0), (-1, -1), 4),
              ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]
     if header:
-        style.append(("BACKGROUND", (0, 0), (-1, 0), INK))
+        style += [("BACKGROUND", (0, 0), (-1, 0), STONE),
+                  ("LINEBELOW", (0, 0), (-1, 0), 0.8, INK)]
     for i in range(1 if header else 0, len(data)):
         if i % 2 == 0:
             style.append(("BACKGROUND", (0, i), (-1, i), BAND))
@@ -75,16 +77,19 @@ def build_guide(spec: TemplateSpec, out: Path):
         w, h = LETTER
         canvas.saveState()
         if doc.page == 1:
+            canvas.setFillColor(MUTED)
+            canvas.setFont("Helvetica-Bold", 8)
+            canvas.drawString(0.75 * inch, h - 0.62 * inch, "USER GUIDE")
             canvas.setFillColor(INK)
-            canvas.rect(0, h - 1.35 * inch, w, 1.35 * inch, stroke=0, fill=1)
-            canvas.setFillColor(colors.white)
-            canvas.setFont("Helvetica-Bold", 22)
-            canvas.drawString(0.75 * inch, h - 0.7 * inch, spec.name)
-            canvas.setFont("Helvetica", 11)
-            canvas.setFillColor(colors.HexColor("#C9D2E3"))
-            canvas.drawString(0.75 * inch, h - 0.98 * inch, "User Guide")
-            canvas.setFillColor(ACCENT)
-            canvas.rect(0, h - 1.4 * inch, w, 0.05 * inch, stroke=0, fill=1)
+            canvas.setFont("Times-Roman", 30)
+            canvas.drawString(0.75 * inch, h - 1.05 * inch, spec.name)
+            canvas.setStrokeColor(ACCENT)
+            canvas.setLineWidth(1)
+            canvas.line(0.75 * inch, h - 1.25 * inch, w - 0.75 * inch, h - 1.25 * inch)
+        else:
+            canvas.setStrokeColor(RULE)
+            canvas.setLineWidth(0.5)
+            canvas.line(0.75 * inch, h - 0.55 * inch, w - 0.75 * inch, h - 0.55 * inch)
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(MUTED)
         canvas.drawString(0.75 * inch, 0.5 * inch, f"{spec.name}  |  User Guide")

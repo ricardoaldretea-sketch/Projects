@@ -413,8 +413,7 @@ def build(ctx: BuildContext):
     ch.set_categories(Reference(mv, min_col=11, min_row=bt0 + 2, max_row=bt0 + 4))
     S.chart_defaults(ch, "Available vs. actual")
     S.axis_format(ch.y_axis, '"$"#,##0')
-    ch.series[0].graphicalProperties.solidFill = S.ACCENT_LIGHT
-    ch.series[0].graphicalProperties.line.solidFill = S.ACCENT
+    ch.series[0].graphicalProperties.solidFill = S.ACCENT_MID
     ch.series[1].graphicalProperties.solidFill = S.ACCENT
     ch.height, ch.width = 7, 10.8
     ch.gapWidth = 60
@@ -441,7 +440,7 @@ def build(ctx: BuildContext):
     ch2.set_categories(Reference(mv, min_col=11, min_row=yr + 2, max_row=yr + 13))
     S.chart_defaults(ch2, "Income, spending and savings by month")
     S.axis_format(ch2.y_axis, '"$"#,##0')
-    for s, color in zip(ch2.series, (S.GOOD, S.ACCENT, S.INK)):
+    for s, color in zip(ch2.series, (S.ACCENT, S.SAND, S.INK)):
         s.graphicalProperties.solidFill = color
     ch2.height, ch2.width = 7.5, 10.8
     ch2.gapWidth = 60
@@ -449,7 +448,7 @@ def build(ctx: BuildContext):
     for r in range(m0, m1 + 1):          # one row height so side tables never stretch rows
         mv.row_dimensions[r].height = 18
     mv.freeze_panes = "B7"
-    S.print_setup(mv, f"A1:N{yr + 30}", landscape=True)
+    S.print_setup(mv, f"A1:N{yr + 30}", landscape=True, fit_tall=1)
     S.protect(mv)
 
     order = ["Start Here", "Month View", "Transactions", "Monthly Plan", "Budget Tracker", "Setup"]

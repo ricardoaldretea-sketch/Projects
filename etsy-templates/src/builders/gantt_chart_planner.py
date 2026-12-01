@@ -17,7 +17,7 @@ T0 = 10                    # first task row
 T1 = T0 + TASKS - 1
 TL0 = 14                   # first timeline column (N)
 TL1 = TL0 + PERIODS - 1
-MID = "8CCAD3"             # planned bar (lighter accent)
+MID = S.ACCENT_MID         # planned bar (lighter accent)
 
 SPEC = TemplateSpec(
     slug="gantt-chart-planner",
@@ -194,19 +194,18 @@ def build(ctx: BuildContext):
     widths.update({S.col(c): 3.4 for c in range(TL0, TL1 + 1)})
     S.setup_sheet(g, "", "", widths, band_to_col=TL1)
     g["B2"] = "=gantt_Project"
-    g["B2"].font = S.font(18, True, S.WHITE)
+    g["B2"].font = S.TITLE_FONT
     g["B3"] = '="Project manager: "&gantt_PM'
-    g["B3"].font = S.font(10, color="C9D2E3", italic=True)
-    S.nav_links(g, 5, 3, [("< Start Here", "Start Here"), ("Dashboard", "Dashboard"),
+    g["B3"].font = S.SUBTITLE_FONT
+    S.nav_links(g, 5, 2, [("< Start Here", "Start Here"), ("Dashboard", "Dashboard"),
                           ("Settings", "Settings")])
     # legend
-    legend = [(6, "Planned", MID, S.INK), (7, "Done", S.ACCENT_DARK, S.WHITE),
+    legend = [(6, "Planned", MID, S.INK), (7, "Done", S.ACCENT, S.WHITE),
               (8, "Late", S.BAD, S.WHITE), (9, "Today", S.WARN_LIGHT, S.INK)]
-    S.style_label(g.cell(5, 6, "Legend:"), bold=True, align=S.RIGHT)
     for c, text, color, fc in legend:
-        cell = g.cell(5, c + 1, text)
+        cell = g.cell(5, c + 2, text)
         cell.fill, cell.font, cell.alignment = S.fill(color), S.font(8, True, fc), S.CENTER
-    g.cell(5, 11, "◆ Milestone").font = S.font(8, True)
+    g.cell(5, 12, "◆ Milestone").font = S.font(8, True)
     # buttons over the timeline area (5 columns each)
     btns = [("AddTaskBelow", "Add Task Below", False), ("IndentTask", "Indent", True),
             ("OutdentTask", "Outdent", True), ("ToggleScale", "Days / Weeks", True),
@@ -227,8 +226,9 @@ def build(ctx: BuildContext):
         L = S.col(c)
         cell = g.cell(hdr, c, "=gantt_TLFirst" if c == TL0 else f"={S.col(c - 1)}{hdr}+gantt_Step")
         cell.number_format = "mmm d"
-        cell.font = S.font(8, True, S.WHITE)
-        cell.fill = S.fill(S.INK)
+        cell.font = S.font(7.5, False, S.MUTED)
+        cell.fill = S.fill(S.STONE)
+        cell.border = Border(bottom=Side(style="thin", color=S.INK))
         cell.alignment = Alignment(horizontal="center", vertical="center", text_rotation=90)
     ctx.name(g, "gantt_Header", f"{S.col(TL0)}{hdr}:{S.col(TL1)}{hdr}")
 
@@ -283,7 +283,7 @@ def build(ctx: BuildContext):
     bar = (f"ISNUMBER($I{T0}),ISNUMBER($J{T0}),N($G{T0})>0,{TLa}${hdr}<=$J{T0},"
            f"{per_end}>=$I{T0}")
     rules = [
-        (f"AND({bar},{TLa}${hdr}<=$I{T0}+($J{T0}-$I{T0}+1)*N($K{T0})-1)", S.ACCENT_DARK),
+        (f"AND({bar},{TLa}${hdr}<=$I{T0}+($J{T0}-$I{T0}+1)*N($K{T0})-1)", S.ACCENT),
         (f'AND({bar},$L{T0}="Late")', S.BAD),
         (f"AND({bar})", MID),
         (f"AND(TODAY()>={TLa}${hdr},TODAY()<={per_end})", S.WARN_LIGHT),
@@ -295,7 +295,7 @@ def build(ctx: BuildContext):
     g.conditional_formatting.add(
         f"{TLa}{hdr}:{S.col(TL1)}{hdr}",
         FormulaRule(formula=[f"AND(TODAY()>={TLa}{hdr},TODAY()<={TLa}{hdr}+gantt_Step-1)"],
-                    fill=S.fill(S.WARN), stopIfTrue=True))
+                    fill=S.fill(S.SAND), font=S.font(7.5, True, S.WHITE), stopIfTrue=True))
     for status, color in (("Late", S.BAD), ("Done", S.GOOD), ("In progress", S.ACCENT_DARK),
                           ("Needs dates", S.WARN)):
         g.conditional_formatting.add(f"L{T0}:L{T1}", CellIsRule(
@@ -358,7 +358,7 @@ def build(ctx: BuildContext):
     ]
     for r, c, label, f, fmt in tiles:
         S.kpi(db, r, c, label, f, fmt, span=3)
-    db.cell(8, 8).font = S.font(16, True, S.BAD)
+    db.cell(8, 8).font = S.serif(20, False, S.BAD)
     db.row_dimensions[9].height = 8
 
     S.section(db, 13, 2, "By phase", span=5)
@@ -425,12 +425,12 @@ def build(ctx: BuildContext):
     S.chart_defaults(ch2, "Tasks by status")
     ch2.legend = None
     ch2.gapWidth = 60
-    ch2.series[0].graphicalProperties.solidFill = S.INK
+    ch2.series[0].graphicalProperties.solidFill = S.SAND
     ch2.height, ch2.width = 7.2, 14.5
     db.add_chart(ch2, "H27")
     S.note(db, 25, 2, "The phase chart plots the first 6 phases; extend its data range if "
                       "you add more.")
-    S.print_setup(db, "A1:N42", landscape=True)
+    S.print_setup(db, "A1:N46", landscape=True, fit_tall=1)
     S.protect(db)
 
     order = ["Start Here", "Gantt", "Dashboard", "Settings"]

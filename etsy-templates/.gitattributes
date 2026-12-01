@@ -1,0 +1,9 @@
+# VBA Import expects CRLF line endings
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+# Binary Office files
+*.xlsx binary
+*.xlsm binary
+*.pdf binary
+*.png binary

@@ -1,0 +1,27 @@
+# Secrets (rule 6) — never commit
+.env
+.env.*
+!.env.example
+etsy/.token*.json
+*.token.json
+
+# Build outputs
+dist/
+build/
+tests/_out/
+
+# Excel temp/lock files
+~$*
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini

@@ -202,6 +202,16 @@ Public Sub ExportReport(ByVal sheetName As String, ByVal fileName As String)
 End Sub
 
 Public Sub GoToSheet(ByVal sheetName As String)
-    ThisWorkbook.Worksheets(sheetName).Activate
-    ThisWorkbook.Worksheets(sheetName).Range("A1").Select
+    SafeSelect ThisWorkbook.Worksheets(sheetName).Range("A1")
+End Sub
+
+' Moves the cursor to a cell for convenience. Selecting fails when the sheet
+' is not active or Excel is hidden, so errors are ignored and it is skipped in
+' test mode: moving the cursor must never stop a macro.
+Public Sub SafeSelect(ByVal target As Range)
+    If gSilent Then Exit Sub
+    On Error Resume Next
+    target.Worksheet.Activate
+    target.Select
+    On Error GoTo 0
 End Sub

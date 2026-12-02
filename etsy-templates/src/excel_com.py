@@ -87,7 +87,7 @@ def add_macro_button(ws, macro: str, caption: str, left: float, top: float,
     """Plain form-control button (used by the Phase 0 smoke test)."""
     btn = ws.Buttons().Add(left, top, width, height)
     btn.OnAction = macro
-    btn.Characters().Text = caption
+    btn.Caption = caption  # Characters().Text fails late-bound ("Member not found")
     return btn
 
 

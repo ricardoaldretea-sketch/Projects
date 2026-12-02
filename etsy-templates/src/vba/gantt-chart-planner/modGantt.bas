@@ -54,7 +54,7 @@ Public Sub AddTaskBelow()
     End If
     ProtectSheet ws
     Application.ScreenUpdating = True
-    Intersect(ws.Rows(newRow), N("gantt_Task")).Select
+    SafeSelect Intersect(ws.Rows(newRow), N("gantt_Task"))
 End Sub
 
 Private Sub ShiftIndent(ByVal delta As Integer)

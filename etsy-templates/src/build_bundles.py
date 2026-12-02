@@ -108,7 +108,7 @@ def index_pdf(title, tagline, groups, out: Path):
         Paragraph("For your personal use or internal use in your business. You may not resell, "
                   "share or redistribute the files, modified or not.", st["body"]),
         Spacer(1, 6),
-        Paragraph("Questions? Send us a message through Etsy.", st["body"])])]
+        Paragraph("Questions? Contact us through the shop where you bought this bundle.", st["body"])])]
     doc.build(f, onFirstPage=page, onLaterPages=page)
 
 

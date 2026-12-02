@@ -26,7 +26,7 @@ Public Sub AddExpense()
     N("ex_inAmt").ClearContents
     N("ex_inNote").ClearContents
     ProtectSheet N("ex_Data").Worksheet
-    N("ex_inDesc").Select
+    SafeSelect N("ex_inDesc")
 End Sub
 
 Public Sub ExportMonth()

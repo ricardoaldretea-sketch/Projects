@@ -24,8 +24,7 @@ Public Sub TakeSnapshot()
     hdr.Cells(1, col).Value = Date
     If col > 1 Then grid.Columns(col).Value = grid.Columns(col - 1).Value
     ProtectSheet ws
-    ws.Activate
-    grid.Cells(1, col).Select
+    SafeSelect grid.Cells(1, col)
     Notify "Snapshot added with last month's balances. Update the ones that changed."
 End Sub
 

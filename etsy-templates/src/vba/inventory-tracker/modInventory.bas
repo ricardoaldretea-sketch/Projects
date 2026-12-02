@@ -44,7 +44,7 @@ Public Sub AddMovement()
     N("mv_inQty").ClearContents
     N("mv_inNote").ClearContents
     ProtectSheet ws
-    N("mv_inSKU").Select
+    SafeSelect N("mv_inSKU")
 End Sub
 
 Public Sub ExportReorderList()

@@ -30,7 +30,7 @@ Public Sub AddTransaction()
     N("tx_inAmt").ClearContents
     N("tx_inNotes").ClearContents
     ProtectSheet N("tx_Data").Worksheet
-    N("tx_inDesc").Select
+    SafeSelect N("tx_inDesc")
 End Sub
 
 Public Sub ExportPL()

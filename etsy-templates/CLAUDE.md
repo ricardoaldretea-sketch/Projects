@@ -1,8 +1,20 @@
 # Etsy Excel Templates — reglas del proyecto
 
-Catálogo de plantillas de Excel (con y sin macros) para vender en Etsy. Claude construye
-plantillas, guías, imágenes, textos de listings y el script de borradores; Ricardo revisa,
-ajusta y publica cada listing manualmente.
+Catálogo de plantillas de Excel (con y sin macros) para vender en línea. Claude construye
+plantillas, guías, imágenes y textos de listings; Ricardo revisa, ajusta y publica cada producto.
+
+## Plataforma de venta: Payhip (decisión de Ricardo, 1 dic 2026)
+
+- Ricardo descartó Etsy: cobra cuota de apertura (MX$374) y US$0.20 por publicar. Quiere solo
+  comisión por venta. Payhip plan Free Forever: 5 % por venta + PayPal/Stripe, sin cuota fija.
+- Tienda: `payhip.com/GridwiseWorkbooks`, moneda USD, cobros por PayPal (conectado por Ricardo).
+- Payhip no tiene API para crear productos: se suben desde el dashboard (Claude in Chrome con
+  `file_upload`; el navegador integrado de Claude no puede subir archivos locales).
+- Textos: `python src/payhip_listing.py` genera `listings/<slug>/payhip.json` (título corto,
+  descripción HTML sin líneas de Etsy y sin `{{AI_DISCLOSURE}}`, por decisión de Ricardo).
+- Todo producto se crea con visibilidad **Invisible**. Ricardo lo revisa y él lo cambia a Visible.
+- Guía: `docs/payhip-setup.md`. La tienda de Etsy quedó sin abrir (sin pagar); el código de
+  `etsy/` se conserva por si se retoma.
 
 ## Reglas del proyecto (obligatorias en todas las sesiones)
 
@@ -87,9 +99,13 @@ scripts/       utilidades (p. ej. phase0_check.py)
 ## Estado de fases
 
 - [x] CLAUDE.md
-- [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
+- [x] Fase 0: setup técnico (prueba "Hello" por COM pasa en Windows, 1 dic 2026)
 - [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
-- [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
-- [x] Fase 3: catálogo completo (22 plantillas en 4 nichos) + bundles ZIP (`python src/build_bundles.py`). Pendiente en Windows: generar .xlsm, correr tests COM y reconstruir bundles con las .xlsm
+- [x] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) con .xlsm y tests COM
+- [x] Fase 3: catálogo completo (22 plantillas en 4 nichos) + bundles ZIP. .xlsm generadas y tests COM
+  verdes en Windows (1 dic 2026). Las macros mueven el cursor con `SafeSelect` (nunca `.Select`
+  directo: falla con Excel oculto y trababa las pruebas)
 - [x] Fase 4: assets para Etsy (imágenes reales vía LibreOffice + Gelasio, listing.json x27, overview.csv; ver docs/etsy-assets.md). Pendiente de Ricardo: revisión y línea {{AI_DISCLOSURE}}
-- [ ] Fase 5: integración con Etsy (solo borradores). Código listo (etsy/: auth PKCE, taxonomy, upload_drafts con --dry-run/--only, idempotente) y verificado contra el spec OpenAPI v3 (dic 2026). Pendiente: Ricardo configura tienda/app (docs/etsy-setup.md), .xlsm en Windows, prueba con un listing real
+- [~] Fase 5: Etsy descartado (ver arriba); código de etsy/ en pausa.
+- [ ] Fase 6: Payhip. Tienda creada, PayPal conectado, invoice-generator subido como Invisible
+  (https://payhip.com/b/g8nOi). Pendiente: revisión de Ricardo y subir los otros 26 productos.

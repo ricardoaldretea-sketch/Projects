@@ -171,7 +171,7 @@ def build_guide(spec: TemplateSpec, out: Path):
         Paragraph("For your personal use or internal use in your business. You may not "
                   "resell, share or redistribute the files, modified or not.", st["body"]),
         Spacer(1, 6),
-        Paragraph("Questions? Send us a message through Etsy. We are happy to help.",
+        Paragraph("Questions? Contact us through the shop where you bought this file. We are happy to help.",
                   st["body"])])]
     doc.build(f, onFirstPage=page, onLaterPages=page)
 
@@ -192,7 +192,7 @@ def build_readme(spec: TemplateSpec, out: Path):
         "The macros only work inside the workbook (no internet, no other files).",
         "The VBA code is unlocked: press Alt+F11 to read it.", "",
         "License: personal use or internal business use. Do not resell or share.",
-        "Questions? Message us on Etsy.", "",
+        "Questions? Contact us through the shop where you bought this file.", "",
     ]
     out.write_text("\r\n".join(lines), encoding="utf-8")
 

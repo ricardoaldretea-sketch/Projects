@@ -141,7 +141,7 @@ def build_start_here(ctx: BuildContext):
         ])
 
     block("Capacity", spec.capacity)
-    S.note(ws, r, 3, "Need help? Message the shop on Etsy. See the User Guide PDF for details.")
+    S.note(ws, r, 3, "Need help? Contact us through the shop where you bought this file. See the User Guide PDF for details.")
     ws.sheet_view.zoomScale = 100
     S.print_setup(ws, f"A1:F{r}")
     S.protect(ws)

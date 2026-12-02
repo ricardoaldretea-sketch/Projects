@@ -49,7 +49,7 @@ Public Sub AddTransaction()
     N("tx_inAmt").ClearContents
     N("tx_inNotes").ClearContents
     ProtectSheet ws
-    N("tx_inDesc").Select
+    SafeSelect N("tx_inDesc")
 End Sub
 
 ' Start New Month: next month in Month View; copies the plan if next month is empty.

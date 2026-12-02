@@ -8,7 +8,7 @@ Option Explicit
 
 ' Export Plan: Dashboard + Payoff Order in one PDF.
 Public Sub ExportDebtPlan()
-    Dim p As String, current As Worksheet
+    Dim p As String, msg As String, current As Worksheet
     p = PickSavePath("Debt-Free Plan " & Format(Date, "yyyy-mm-dd") & ".pdf", "PDF Files (*.pdf), *.pdf")
     If Len(p) = 0 Then Exit Sub
     If LCase$(Right$(p, 4)) <> ".pdf" Then p = p & ".pdf"
@@ -21,8 +21,14 @@ Public Sub ExportDebtPlan()
     Notify "Saved: " & p
     Exit Sub
 Failed:
+    msg = Err.Description
+    Resume RestoreSheet
+RestoreSheet:
+    ' ungroup the sheets; ignore errors so the message below always shows
+    On Error Resume Next
     current.Select
-    Notify "Could not save the PDF:" & vbCrLf & Err.Description, True
+    On Error GoTo 0
+    Notify "Could not save the PDF:" & vbCrLf & msg, True
 End Sub
 
 Public Sub ClearSampleData()

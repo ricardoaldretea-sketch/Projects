@@ -33,6 +33,11 @@ TEMPLATES = {
     "mileage-log": "builders.mileage_log",
     "income-expense-tracker": "builders.income_expense",
     "quote-builder": "builders.quote_builder",
+    "debt-payoff-planner": "builders.debt_payoff",
+    "savings-goals-tracker": "builders.savings_goals",
+    "expense-tracker": "builders.expense_tracker",
+    "net-worth-tracker": "builders.net_worth",
+    "bill-subscription-tracker": "builders.bill_tracker",
 }
 
 

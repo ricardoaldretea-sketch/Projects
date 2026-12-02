@@ -186,9 +186,11 @@ def run_builder(module) -> list[Path]:
 
 
 # ---------------------------------------------------------------- shared sheet helpers
-def dashboard_sheet(ctx: BuildContext, title: str, subtitle: str, nav, index=None, cols=12):
+def dashboard_sheet(ctx: BuildContext, title: str, subtitle: str, nav, index=None, cols=12,
+                    sheet_name="Dashboard"):
     """Standard dashboard canvas: 12 equal columns (B..M), KPI tiles span 3 columns."""
-    ws = ctx.wb.create_sheet("Dashboard", index) if index is not None else ctx.wb.create_sheet("Dashboard")
+    ws = (ctx.wb.create_sheet(sheet_name, index) if index is not None
+          else ctx.wb.create_sheet(sheet_name))
     S.setup_sheet(ws, title, subtitle, {S.col(c): 12.5 for c in range(2, 2 + cols)},
                   band_to_col=1 + cols)
     ws.column_dimensions[S.col(2 + cols)].width = 2.5
@@ -309,7 +311,9 @@ def rank_helper(ctx: BuildContext, ws, col: int, first: int, formulas: list[str]
     for i, f in enumerate(formulas):
         c = ws.cell(first + i, col, f)
         c.font = S.font(8, color=S.WHITE)
-    ws.column_dimensions[S.col(col)].hidden = True
+    # Practically invisible instead of hidden: LibreOffice (our verification engine) skips
+    # long hidden columns, Excel calculates both the same.
+    ws.column_dimensions[S.col(col)].width = 0.6
     ctx.name(ws, name, f"{S.col(col)}{first}:{S.col(col)}{first + len(formulas) - 1}")
 
 

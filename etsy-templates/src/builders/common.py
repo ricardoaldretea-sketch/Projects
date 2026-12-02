@@ -265,3 +265,86 @@ def line_chart(ws, anchor, title, data_ref, cats_ref, colors, money=False, width
     ch.height, ch.width = height, width
     ws.add_chart(ch, anchor)
     return ch
+
+
+def settings_sheet(ctx: BuildContext, subtitle: str, items, nav, widths=None):
+    """items: (row, label, value, fmt, name, note). Inputs in column C."""
+    ws = ctx.wb.create_sheet("Settings")
+    S.setup_sheet(ws, "Settings", subtitle, widths or {"B": 32, "C": 22, "D": 4, "E": 56},
+                  tab_color=S.MUTED, band_to_col=5)
+    S.nav_links(ws, 5, 2, nav)
+    for row, label, value, fmt, name, note in items:
+        if label is None:
+            S.section(ws, row, 2, value, span=2)
+            continue
+        S.style_label(ws.cell(row, 2, label), bold=True)
+        S.style_input(ws.cell(row, 3, value), fmt)
+        if name:
+            ctx.name(ws, name, f"C{row}")
+        if note:
+            S.note(ws, row, 5, note)
+    return ws
+
+
+def entry_panel(ctx: BuildContext, ws, row: int, col: int, fields, macro: str, caption: str,
+                title="Quick entry", hint="Type each entry in the next empty row of the table below."):
+    """fields: (label, name, fmt, default). Header at row+1, inputs at row+2.
+    In the .xlsx the panel is replaced by a hint."""
+    if not ctx.macro:
+        S.note(ws, row + 1, col, hint, size=10)
+        return
+    S.section(ws, row, col, title, span=len(fields))
+    S.header_row(ws, row + 1, col, [f[0] for f in fields], height=20)
+    for i, (label, name, fmt, default) in enumerate(fields):
+        c = ws.cell(row + 2, col + i, default)
+        S.style_input(c, fmt)
+        ctx.name(ws, name, c.coordinate)
+    ws.row_dimensions[row + 2].height = 20
+    end = col + len(fields)
+    ctx.button(ws, f"{S.col(end + 1)}{row + 1}:{S.col(end + 2)}{row + 2}", macro, caption)
+
+
+def rank_helper(ctx: BuildContext, ws, col: int, first: int, formulas: list[str], name: str):
+    """Hidden helper column with one sortable key per row (0 or 1E9 = excluded)."""
+    for i, f in enumerate(formulas):
+        c = ws.cell(first + i, col, f)
+        c.font = S.font(8, color=S.WHITE)
+    ws.column_dimensions[S.col(col)].hidden = True
+    ctx.name(ws, name, f"{S.col(col)}{first}:{S.col(col)}{first + len(formulas) - 1}")
+
+
+def top_list(ws, top: int, left: int, title: str, headers, k: int, rank: str, columns,
+             largest=True, empty_msg="", span_title=None):
+    """Ranked list. columns: (col_offset, source_name_or_None, fmt, align, merge_cols).
+    The first column with source None shows the rank number."""
+    S.section(ws, top, left, title, span=span_title or sum(c[4] for c in columns))
+    labels = []
+    for (off, src, fmt, al, m), h in zip(columns, headers):
+        labels += [h] + [""] * (m - 1)
+    S.header_row(ws, top + 1, left, labels)
+    for off, src, fmt, al, m in columns:
+        if m > 1:
+            ws.merge_cells(start_row=top + 1, start_column=left + off, end_row=top + 1,
+                           end_column=left + off + m - 1)
+    fn = "LARGE" if largest else "SMALL"
+    bad = "<=0" if largest else ">=1E9"
+    for i in range(1, k + 1):
+        r = top + 1 + i
+        g = f"{fn}({rank},{i}){bad}"
+        mt = f"MATCH({fn}({rank},{i}),{rank},0)"
+        first_text = True
+        for off, src, fmt, al, m in columns:
+            c = left + off
+            if src is None:
+                v = f'=IF({g},"",{i})'
+            else:
+                v = f'=IF({g},{chr(34) + empty_msg + chr(34) if (i == 1 and first_text and empty_msg) else chr(34) * 2},INDEX({src},{mt}))'
+                first_text = False
+            ws.cell(r, c, v)
+            S.style_calc(ws.cell(r, c), fmt, al)
+            if m > 1:
+                ws.merge_cells(start_row=r, start_column=c, end_row=r, end_column=c + m - 1)
+                for j in range(1, m):
+                    S.style_calc(ws.cell(r, c + j))
+        ws.row_dimensions[r].height = 19
+    return top + 2, top + 1 + k

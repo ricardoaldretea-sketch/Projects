@@ -84,6 +84,6 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
 - [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
 - [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
-- [ ] Fase 3: escalar catálogo. Lote 1 (Project Control #2-#6: evm-tracker, raid-log, project-budget-tracker, resource-capacity-planner, milestone-tracker) construido; faltan lotes de Small Business, Personal Finance y Freelancers
+- [ ] Fase 3: escalar catálogo. Lote 1 (Project Control #2-#6: evm-tracker, raid-log, project-budget-tracker, resource-capacity-planner, milestone-tracker) construido. Lote 2 (Small Business #8-#12: quote-builder, inventory-tracker, crm-pipeline, mileage-log, income-expense-tracker) construido; faltan Personal Finance (#14-#18) y Freelancers (#19-#22)
 - [ ] Fase 4: assets para Etsy
 - [ ] Fase 5: integración con Etsy (solo borradores)

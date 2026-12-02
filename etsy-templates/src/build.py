@@ -28,6 +28,11 @@ TEMPLATES = {
     "project-budget-tracker": "builders.project_budget",
     "resource-capacity-planner": "builders.resource_capacity",
     "milestone-tracker": "builders.milestone_tracker",
+    "inventory-tracker": "builders.inventory_tracker",
+    "crm-pipeline": "builders.crm_pipeline",
+    "mileage-log": "builders.mileage_log",
+    "income-expense-tracker": "builders.income_expense",
+    "quote-builder": "builders.quote_builder",
 }
 
 

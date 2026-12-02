@@ -1,0 +1,43 @@
+{
+  "sku": "bill-subscription-tracker",
+  "title": "Bill Tracker Excel Template, Subscription Tracker with Monthly Bill Calendar, Bill Payment Organizer Spreadsheet",
+  "description": "Never miss a due date, and see what your subscriptions really cost per year.\n\nWHAT IT DOES\n- All recurring bills and subscriptions in one list: weekly, monthly, quarterly, yearly.\n- Monthly calendar with the amount due each day.\n- Upcoming payments, overdue flags and autopay tracking.\n- True monthly and annual cost, and how much you save by cancelling what you mark.\n\nONE-CLICK BUTTONS (.xlsm)\n- Mark Paid: moves the selected bill's next due date forward by its frequency.\n- Export Calendar: saves the month calendar as a PDF to put on the fridge.\n- Clear Sample Data: removes the example bills.\n\nWHAT'S INCLUDED\n- Bill and Subscription Tracker.xlsm (with macros)\n- Bill and Subscription Tracker.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 60 bills and subscriptions\n- 8 categories\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 3.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "bill tracker",
+    "subscription",
+    "bill calendar",
+    "bill organizer",
+    "excel template",
+    "monthly bills",
+    "payment tracker",
+    "budget template",
+    "due date tracker",
+    "household bills",
+    "personal finance",
+    "money organizer",
+    "bill planner"
+  ],
+  "images": [
+    "listings/bill-subscription-tracker/images/01.jpg",
+    "listings/bill-subscription-tracker/images/02.jpg",
+    "listings/bill-subscription-tracker/images/03.jpg",
+    "listings/bill-subscription-tracker/images/04.jpg",
+    "listings/bill-subscription-tracker/images/05.jpg",
+    "listings/bill-subscription-tracker/images/06.jpg",
+    "listings/bill-subscription-tracker/images/07.jpg"
+  ],
+  "files": [
+    "dist/bill-subscription-tracker/Bill and Subscription Tracker.xlsm",
+    "dist/bill-subscription-tracker/Bill and Subscription Tracker.xlsx",
+    "dist/bill-subscription-tracker/Bill and Subscription Tracker - User Guide.pdf",
+    "dist/bill-subscription-tracker/README.txt"
+  ],
+  "state": "draft"
+}

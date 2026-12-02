@@ -1,0 +1,43 @@
+{
+  "sku": "inventory-tracker",
+  "title": "Inventory Tracker Excel Template, Stock Management Spreadsheet with Reorder Alerts, Small Business Inventory",
+  "description": "Stock in, stock out, what is left and what to reorder, at a glance.\n\nWHAT IT DOES\n- Product list with cost, price, reorder point and reorder quantity.\n- Log purchases, sales, returns and adjustments; stock on hand updates itself.\n- Automatic alerts: Reorder and Out of stock, plus a ready-to-send reorder list.\n- Dashboard: stock value at cost and retail, value by category, best sellers.\n\nONE-CLICK BUTTONS (.xlsm)\n- Add Movement: adds the stock movement from the quick-entry panel.\n- Export Reorder List: saves the Reorder List as a PDF to send to suppliers.\n- Clear Sample Data: removes the example products and movements.\n\nWHAT'S INCLUDED\n- Inventory Tracker.xlsm (with macros)\n- Inventory Tracker.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 300 products\n- 2,000 stock movements\n- 12 categories\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 5.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "inventory tracker",
+    "stock tracker",
+    "inventory sheet",
+    "excel template",
+    "reorder list",
+    "small business",
+    "etsy inventory",
+    "product tracker",
+    "stock control",
+    "warehouse sheet",
+    "supply tracker",
+    "shop inventory",
+    "inventory log"
+  ],
+  "images": [
+    "listings/inventory-tracker/images/01.jpg",
+    "listings/inventory-tracker/images/02.jpg",
+    "listings/inventory-tracker/images/03.jpg",
+    "listings/inventory-tracker/images/04.jpg",
+    "listings/inventory-tracker/images/05.jpg",
+    "listings/inventory-tracker/images/06.jpg",
+    "listings/inventory-tracker/images/07.jpg"
+  ],
+  "files": [
+    "dist/inventory-tracker/Inventory Tracker.xlsm",
+    "dist/inventory-tracker/Inventory Tracker.xlsx",
+    "dist/inventory-tracker/Inventory Tracker - User Guide.pdf",
+    "dist/inventory-tracker/README.txt"
+  ],
+  "state": "draft"
+}

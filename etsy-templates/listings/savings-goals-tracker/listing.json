@@ -1,0 +1,42 @@
+{
+  "sku": "savings-goals-tracker",
+  "title": "Savings Goals Tracker Excel Template, Savings Plan Spreadsheet, Emergency Fund and Vacation Savings Tracker",
+  "description": "Every goal, how far along it is and exactly how much to save each month.\n\nWHAT IT DOES\n- Up to 12 goals with a target amount and date (emergency fund, vacation, car...).\n- Deposits log: progress updates as you save (withdrawals too).\n- Tells you how much to save per month to hit each date, and when you will finish at your planned pace.\n- Dashboard with progress bars, status and monthly savings history.\n\nONE-CLICK BUTTONS (.xlsm)\n- Add Deposit: adds the deposit from the quick-entry panel.\n- Clear Sample Data: removes the example goals and deposits.\n\nWHAT'S INCLUDED\n- Savings Goals Tracker.xlsm (with macros)\n- Savings Goals Tracker.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 12 goals\n- 1,500 deposits\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 3.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "savings tracker",
+    "savings goals",
+    "savings plan",
+    "excel template",
+    "emergency fund",
+    "money saving",
+    "savings challenge",
+    "budget template",
+    "financial goals",
+    "sinking funds",
+    "personal finance",
+    "vacation fund",
+    "goal tracker"
+  ],
+  "images": [
+    "listings/savings-goals-tracker/images/01.jpg",
+    "listings/savings-goals-tracker/images/02.jpg",
+    "listings/savings-goals-tracker/images/03.jpg",
+    "listings/savings-goals-tracker/images/04.jpg",
+    "listings/savings-goals-tracker/images/05.jpg",
+    "listings/savings-goals-tracker/images/06.jpg"
+  ],
+  "files": [
+    "dist/savings-goals-tracker/Savings Goals Tracker.xlsm",
+    "dist/savings-goals-tracker/Savings Goals Tracker.xlsx",
+    "dist/savings-goals-tracker/Savings Goals Tracker - User Guide.pdf",
+    "dist/savings-goals-tracker/README.txt"
+  ],
+  "state": "draft"
+}

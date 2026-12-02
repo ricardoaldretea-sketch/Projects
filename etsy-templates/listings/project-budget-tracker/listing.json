@@ -1,0 +1,43 @@
+{
+  "sku": "project-budget-tracker",
+  "title": "Project Budget vs Actual Excel Template, Cost Tracker with Forecast at Completion, Project Budget Spreadsheet",
+  "description": "Monthly budget and actuals by category, variance and forecast at completion.\n\nWHAT IT DOES\n- Budget by category and month, actual spending next to it.\n- Variance to date, % spent and remaining budget per category.\n- Forecast at completion: actuals so far plus the remaining budget, or your own estimate to complete.\n- Dashboard: cumulative budget vs. actual, monthly bars and the biggest overruns.\n\nONE-CLICK BUTTONS (.xlsm)\n- Close Month: saves the totals of the status month to the History sheet.\n- Export Report: saves the Dashboard as a PDF.\n- Clear Sample Data: removes the example budget and actuals (categories stay).\n\nWHAT'S INCLUDED\n- Project Budget vs Actual.xlsm (with macros)\n- Project Budget vs Actual.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 25 cost categories\n- 12 months\n- 36 history snapshots\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 5.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "project budget",
+    "budget vs actual",
+    "cost tracker",
+    "excel template",
+    "project cost",
+    "budget tracker",
+    "variance report",
+    "forecast tracker",
+    "pmo template",
+    "construction budget",
+    "budget spreadsheet",
+    "project finance",
+    "cost report"
+  ],
+  "images": [
+    "listings/project-budget-tracker/images/01.jpg",
+    "listings/project-budget-tracker/images/02.jpg",
+    "listings/project-budget-tracker/images/03.jpg",
+    "listings/project-budget-tracker/images/04.jpg",
+    "listings/project-budget-tracker/images/05.jpg",
+    "listings/project-budget-tracker/images/06.jpg",
+    "listings/project-budget-tracker/images/07.jpg"
+  ],
+  "files": [
+    "dist/project-budget-tracker/Project Budget vs Actual.xlsm",
+    "dist/project-budget-tracker/Project Budget vs Actual.xlsx",
+    "dist/project-budget-tracker/Project Budget vs Actual - User Guide.pdf",
+    "dist/project-budget-tracker/README.txt"
+  ],
+  "state": "draft"
+}

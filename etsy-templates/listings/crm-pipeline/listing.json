@@ -1,0 +1,42 @@
+{
+  "sku": "crm-pipeline",
+  "title": "CRM Excel Template, Sales Pipeline Tracker with Follow Up Reminders, Small Business Client Tracker Spreadsheet",
+  "description": "Contacts, deals and follow-ups in one place, with a weighted sales pipeline.\n\nWHAT IT DOES\n- Contact list and a deal pipeline with stages you can rename.\n- Weighted pipeline: each stage has a win probability.\n- Follow-up reminders: Overdue, Today and This week flags, plus a to-do list.\n- Dashboard: pipeline by stage, win rate, average deal size and revenue won by month.\n\nONE-CLICK BUTTONS (.xlsm)\n- Add Deal: adds the deal typed in the quick-entry panel with the next ID.\n- Mark Won / Mark Lost: closes the selected deal with today's date.\n- Archive Closed: moves won and lost deals to the Archive sheet (still counted in win rate and revenue).\n- Clear Sample Data: removes the example contacts and deals.\n\nWHAT'S INCLUDED\n- Simple CRM and Sales Pipeline.xlsm (with macros)\n- Simple CRM and Sales Pipeline.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 300 contacts\n- 300 active deals\n- 500 archived deals\n- 8 stages\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 5.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "crm template",
+    "sales pipeline",
+    "sales tracker",
+    "client tracker",
+    "excel template",
+    "lead tracker",
+    "customer tracker",
+    "follow up tracker",
+    "small business",
+    "deal tracker",
+    "sales dashboard",
+    "contact list",
+    "realtor crm"
+  ],
+  "images": [
+    "listings/crm-pipeline/images/01.jpg",
+    "listings/crm-pipeline/images/02.jpg",
+    "listings/crm-pipeline/images/03.jpg",
+    "listings/crm-pipeline/images/04.jpg",
+    "listings/crm-pipeline/images/05.jpg",
+    "listings/crm-pipeline/images/06.jpg"
+  ],
+  "files": [
+    "dist/crm-pipeline/Simple CRM and Sales Pipeline.xlsm",
+    "dist/crm-pipeline/Simple CRM and Sales Pipeline.xlsx",
+    "dist/crm-pipeline/Simple CRM and Sales Pipeline - User Guide.pdf",
+    "dist/crm-pipeline/README.txt"
+  ],
+  "state": "draft"
+}

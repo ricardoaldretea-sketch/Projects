@@ -106,3 +106,15 @@ def test_vba_is_safe_readable_and_complete(slug):
     for b in m["buttons"]:
         assert b["macro"] in defined, f"button {b['caption']} -> missing macro {b['macro']}"
     assert "ClearSampleData" in defined and "ProtectAll" in defined
+
+
+def test_listing_metadata():
+    import json
+    from listing_meta import validate
+    assert validate() == []
+    for p in (ROOT / "listings").glob("*/listing.json"):
+        d = json.loads(p.read_text())
+        assert "{{AI_DISCLOSURE}}" in d["description"], p
+        assert d["type"] == "download" and d["state"] == "draft" and d["quantity"] == 999
+        assert 1 <= len(d["files"]) <= 5
+        assert len(d["images"]) <= 10

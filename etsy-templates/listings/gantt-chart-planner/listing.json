@@ -1,0 +1,43 @@
+{
+  "sku": "gantt-chart-planner",
+  "title": "Gantt Chart Excel Template, Project Planner Spreadsheet with Dependencies, Project Timeline, Project Management Schedule",
+  "description": "Schedule tasks with dependencies and watch the Gantt chart draw itself.\n\nWHAT IT DOES\n- Bars draw automatically from start dates and durations: no shapes to drag.\n- Dependencies: a task can start after another one finishes (finish-to-start).\n- Counts workdays only and skips the holidays you list.\n- % complete shading, milestones, a today marker and late-task highlighting.\n- Dashboard: progress by phase, task status counts, project start and finish.\n\nONE-CLICK BUTTONS (.xlsm)\n- Add Task Below: inserts a new task row under the selected one, with a new ID and all formulas.\n- Indent / Outdent: indents the selected task names to show sub-tasks.\n- Days / Weeks: switches the timeline between daily and weekly columns.\n- Go to Today: scrolls the timeline so it starts just before today.\n- Export PDF: saves the Gantt chart as a landscape PDF.\n- Clear Sample Data: removes the example project (Settings are kept).\n\nWHAT'S INCLUDED\n- Gantt Chart Project Planner.xlsm (with macros)\n- Gantt Chart Project Planner.xlsx (no macros)\n- User Guide (PDF): setup, step-by-step use and FAQ\n- README.txt\nEvery file opens with example data so you can see how it works; one click clears it.\n\nCAPACITY\n- 100 tasks (insert more rows with Add Task Below)\n- 60 timeline columns (days or weeks)\n- 10 phases, 25 holidays\n\nCOMPATIBILITY\n- .xlsm (with macros): Microsoft Excel for Windows 2016, 2019, 2021 and Microsoft 365.\n- .xlsx (no macros): Excel for Mac, Excel for the web, Excel on iPad, and Windows. All formulas, charts and dashboards work; only the buttons are not included.\n- Google Sheets can open the .xlsx, but some formatting and charts may look different.\n- This is a digital Excel file, not a printed product. Excel is not included.\n\nHOW YOU RECEIVE IT\nInstant digital download: no physical item is shipped. After purchase, download the files from your Etsy account (Purchases and reviews).\nOn Windows, right-click the downloaded file > Properties > check \"Unblock\" before opening, so the macro buttons can run. The User Guide walks you through it.\n\nABOUT THE MACROS\nThe buttons in the .xlsm version only work inside the workbook: no internet access, no other files touched. The VBA code is unlocked and commented so you can read it. Sheets are protected without a password, so you can customize everything.\n\n{{AI_DISCLOSURE}}\n\nLICENSE\nFor personal use or internal use in your business. Please do not resell or share the files.\n\nQuestions? Message the shop anytime. Thank you for supporting a small shop!\n",
+  "price": 6.99,
+  "quantity": 999,
+  "type": "download",
+  "who_made": "i_did",
+  "when_made": "made_to_order",
+  "is_supply": false,
+  "taxonomy_id": null,
+  "tags": [
+    "gantt chart",
+    "project planner",
+    "project timeline",
+    "excel template",
+    "project schedule",
+    "task tracker",
+    "project management",
+    "work plan template",
+    "milestone planner",
+    "team planner",
+    "pmo template",
+    "spreadsheet planner",
+    "schedule template"
+  ],
+  "images": [
+    "listings/gantt-chart-planner/images/01.jpg",
+    "listings/gantt-chart-planner/images/02.jpg",
+    "listings/gantt-chart-planner/images/03.jpg",
+    "listings/gantt-chart-planner/images/04.jpg",
+    "listings/gantt-chart-planner/images/05.jpg",
+    "listings/gantt-chart-planner/images/06.jpg",
+    "listings/gantt-chart-planner/images/07.jpg"
+  ],
+  "files": [
+    "dist/gantt-chart-planner/Gantt Chart Project Planner.xlsm",
+    "dist/gantt-chart-planner/Gantt Chart Project Planner.xlsx",
+    "dist/gantt-chart-planner/Gantt Chart Project Planner - User Guide.pdf",
+    "dist/gantt-chart-planner/README.txt"
+  ],
+  "state": "draft"
+}

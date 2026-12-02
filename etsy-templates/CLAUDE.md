@@ -88,5 +88,5 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
 - [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
 - [x] Fase 3: catálogo completo (22 plantillas en 4 nichos) + bundles ZIP (`python src/build_bundles.py`). Pendiente en Windows: generar .xlsm, correr tests COM y reconstruir bundles con las .xlsm
-- [ ] Fase 4: assets para Etsy
+- [x] Fase 4: assets para Etsy (imágenes reales vía LibreOffice + Gelasio, listing.json x27, overview.csv; ver docs/etsy-assets.md). Pendiente de Ricardo: revisión y línea {{AI_DISCLOSURE}}
 - [ ] Fase 5: integración con Etsy (solo borradores)

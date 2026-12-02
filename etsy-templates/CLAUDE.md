@@ -42,6 +42,9 @@ ajusta y publica cada listing manualmente.
 - Compatibilidad objetivo: Excel 2016+. Si se usa `XLOOKUP`/`FILTER`/`LET`, documentarlo en la
   guía y en el listing.
 - Cero errores `#REF!`, `#DIV/0!`, `#N/A` visibles, con datos de ejemplo y con el libro vacío.
+- Etsy API (verificado dic 2026): header x-api-key = keystring:shared_secret; token en
+  https://api.etsy.com/v3/public/oauth/token; redirect_uri https exacto; when_made=2020_2026;
+  tags sin '&' (solo letras, números, espacios, - y ').
 - Etsy Open API v3: confirmar endpoints y valores válidos en developers.etsy.com antes de
   programar; no asumir desde memoria. Límite: 5 archivos digitales de 20 MB por listing.
 
@@ -89,4 +92,4 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
 - [x] Fase 3: catálogo completo (22 plantillas en 4 nichos) + bundles ZIP (`python src/build_bundles.py`). Pendiente en Windows: generar .xlsm, correr tests COM y reconstruir bundles con las .xlsm
 - [x] Fase 4: assets para Etsy (imágenes reales vía LibreOffice + Gelasio, listing.json x27, overview.csv; ver docs/etsy-assets.md). Pendiente de Ricardo: revisión y línea {{AI_DISCLOSURE}}
-- [ ] Fase 5: integración con Etsy (solo borradores)
+- [ ] Fase 5: integración con Etsy (solo borradores). Código listo (etsy/: auth PKCE, taxonomy, upload_drafts con --dry-run/--only, idempotente) y verificado contra el spec OpenAPI v3 (dic 2026). Pendiente: Ricardo configura tienda/app (docs/etsy-setup.md), .xlsm en Windows, prueba con un listing real

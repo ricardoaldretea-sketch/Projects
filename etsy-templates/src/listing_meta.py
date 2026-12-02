@@ -1,8 +1,10 @@
+
 """Listing metadata: price, title, tags, cover benefits and which real sheets to show.
 
 Titles: keywords first, <= 140 characters. Tags: exactly 13, <= 20 characters each.
 screens: (sheet name, caption title, caption subtitle) in display order (max 5).
 """
+import re
 
 L = {
     # ------------------------------------------------------------------ Project Control
@@ -130,7 +132,7 @@ L = {
         price=5.99, niche="Small Business",
         title="Income and Expense Tracker Excel Template, Small Business Profit and Loss Spreadsheet, Monthly P&L Bookkeeping",
         tags=["income tracker", "expense tracker", "profit and loss", "bookkeeping", "excel template",
-              "small business", "p&l template", "business budget", "side hustle", "accounting sheet",
+              "small business", "profit loss sheet", "business budget", "side hustle", "accounting sheet",
               "cash flow", "self employed", "receipt tracker"],
         benefits=["Monthly profit and loss that builds itself", "Top expense categories",
                   "Missing-receipt check", "Year-end archive in one click"],
@@ -284,6 +286,12 @@ def validate():
         for t in m["tags"]:
             if len(t) > 20:
                 problems.append(f"{key}: tag '{t}' {len(t)} chars")
+        for t in m["tags"]:   # Etsy: letters, numbers, spaces, - ' only
+            if re.search(r"[^\w\s\-']", t) or "_" in t:
+                problems.append(f"{key}: tag '{t}' has characters Etsy rejects")
+        for ch in "%:&+":     # Etsy: each of these at most once in a title
+            if m["title"].count(ch) > 1:
+                problems.append(f"{key}: title uses '{ch}' more than once")
         if len(set(m["tags"])) != 13:
             problems.append(f"{key}: duplicate tags")
     return problems

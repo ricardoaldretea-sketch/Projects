@@ -89,10 +89,10 @@ def base(meta, description, files, images, sku):
         "price": meta["price"],
         "quantity": 999,
         "type": "download",
-        "who_made": "i_did",              # VERIFY enum in Phase 5
-        "when_made": "made_to_order",     # VERIFY enum in Phase 5
+        "who_made": "i_did",              # Open API v3 enum: i_did, someone_else, collective
+        "when_made": "2020_2026",         # Open API v3 enum (spec checked Dec 2026)
         "is_supply": False,
-        "taxonomy_id": None,              # VERIFY: from getSellerTaxonomyNodes in Phase 5
+        "taxonomy_id": None,              # set by etsy/taxonomy.py (getSellerTaxonomyNodes)
         "tags": meta["tags"],
         "images": images,
         "files": files,

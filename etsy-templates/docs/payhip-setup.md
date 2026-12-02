@@ -39,8 +39,43 @@ python src/payhip_listing.py    # listings/<slug>/payhip.json
 El navegador integrado de Claude no puede subir archivos locales; por eso se usa Chrome.
 La carpeta del proyecto debe estar compartida con la sesión de Claude para `file_upload`.
 
-## Productos subidos
+Atajo usado el 1 dic 2026 para subir el catálogo: en cada producto, un solo `browser_batch`
+con navigate → `find "file-input"` (los refs salen siempre `ref_81` archivos y `ref_106`
+portadas) → dos `file_upload` → JS que llena título, precio, descripción e Invisible, espera a
+que suban todos los archivos e imágenes y solo entonces pulsa "Add Product". Antes de navegar
+al siguiente, esperar a que la URL sea `/product/addit` ("was added successfully"); si se
+navega antes, el envío se pierde.
 
-| Producto | Link | Visibilidad |
+## Productos subidos (27, todos Invisible, 1 dic 2026)
+
+Pendiente: Ricardo revisa cada uno y él lo cambia a Visible.
+
+| Producto | Precio (USD) | Link |
 |---|---|---|
-| Invoice Generator | https://payhip.com/b/g8nOi | Invisible (en revisión) |
+| Invoice Generator | 5.99 | https://payhip.com/b/g8nOi |
+| Bill and Subscription Tracker | 3.99 | https://payhip.com/b/DPHiC |
+| Client and Project Tracker | 4.99 | https://payhip.com/b/7Eseb |
+| Simple CRM and Sales Pipeline | 5.99 | https://payhip.com/b/rByAo |
+| Debt Payoff Planner | 3.99 | https://payhip.com/b/dMS5T |
+| Earned Value Tracker | 6.99 | https://payhip.com/b/g2lHo |
+| Expense Tracker | 3.99 | https://payhip.com/b/wP0cn |
+| Freelance Rate and Quote Calculator | 3.99 | https://payhip.com/b/sgZ9D |
+| Freelance Income and Tax Set-Aside | 4.99 | https://payhip.com/b/BrvE6 |
+| Freelance Time Tracker and Invoicer | 6.99 | https://payhip.com/b/nTre2 |
+| Gantt Chart Project Planner | 6.99 | https://payhip.com/b/9gQRo |
+| Income and Expense Tracker | 5.99 | https://payhip.com/b/z8Ljn |
+| Inventory Tracker | 5.99 | https://payhip.com/b/0hAMF |
+| Mileage Log | 3.99 | https://payhip.com/b/vcnO6 |
+| Milestone and Deliverables Tracker | 4.99 | https://payhip.com/b/jqBni |
+| Monthly Budget with Rollover | 4.99 | https://payhip.com/b/oiyzc |
+| Net Worth Tracker | 3.99 | https://payhip.com/b/3g20A |
+| Project Budget vs Actual | 5.99 | https://payhip.com/b/iWNV9 |
+| Quote and Estimate Builder | 4.99 | https://payhip.com/b/IKXoO |
+| RAID Log | 4.99 | https://payhip.com/b/r60EM |
+| Resource Capacity Planner | 5.99 | https://payhip.com/b/UZKg4 |
+| Savings Goals Tracker | 3.99 | https://payhip.com/b/zghle |
+| Freelancer Kit (bundle) | 12.99 | https://payhip.com/b/51JxG |
+| Personal Finance Kit (bundle) | 12.99 | https://payhip.com/b/Lh9Dl |
+| Project Control Toolkit (bundle) | 19.99 | https://payhip.com/b/LWrZs |
+| Small Business Toolkit (bundle) | 17.99 | https://payhip.com/b/wPXRt |
+| Everything Bundle | 34.99 | https://payhip.com/b/JFd9S |

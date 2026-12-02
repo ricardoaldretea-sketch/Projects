@@ -38,6 +38,10 @@ TEMPLATES = {
     "expense-tracker": "builders.expense_tracker",
     "net-worth-tracker": "builders.net_worth",
     "bill-subscription-tracker": "builders.bill_tracker",
+    "freelance-time-tracker": "builders.freelance_time",
+    "client-project-tracker": "builders.client_projects",
+    "freelance-tax-setaside": "builders.freelance_tax",
+    "freelance-rate-calculator": "builders.rate_calculator",
 }
 
 

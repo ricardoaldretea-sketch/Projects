@@ -51,6 +51,7 @@ ajusta y publica cada listing manualmente.
 python src/build.py              # .xlsx + guía PDF + README; en Windows con Excel también la .xlsm
 python src/build.py --no-com     # sin Excel (Linux/Mac/nube)
 python -m pytest tests -q        # test_templates (cualquier SO) + test_com (solo Windows+Excel)
+python src/build_bundles.py      # ZIPs por bundle en dist/bundles/ (después de las .xlsm)
 ```
 
 - Cada builder (`src/builders/<slug>.py`) expone `SPEC` (textos de Start Here y de la guía) y `build(ctx)`.
@@ -86,6 +87,6 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [ ] Fase 0: setup técnico (prueba "Hello" por COM pendiente en Windows)
 - [x] Fase 1: investigación y catálogo (aprobado: 22 plantillas, precios en docs/pricing.md)
 - [ ] Fase 2: piloto (invoice-generator, monthly-budget, gantt-chart-planner) construido y aprobado; falta correr COM/.xlsm en Windows
-- [ ] Fase 3: escalar catálogo. Lote 1 (Project Control #2-#6: evm-tracker, raid-log, project-budget-tracker, resource-capacity-planner, milestone-tracker) construido. Lote 2 (Small Business #8-#12: quote-builder, inventory-tracker, crm-pipeline, mileage-log, income-expense-tracker) construido; Lote 3 (Personal Finance #14-#18: debt-payoff-planner, savings-goals-tracker, expense-tracker, net-worth-tracker, bill-subscription-tracker) construido; faltan Freelancers (#19-#22)
+- [x] Fase 3: catálogo completo (22 plantillas en 4 nichos) + bundles ZIP (`python src/build_bundles.py`). Pendiente en Windows: generar .xlsm, correr tests COM y reconstruir bundles con las .xlsm
 - [ ] Fase 4: assets para Etsy
 - [ ] Fase 5: integración con Etsy (solo borradores)

@@ -46,9 +46,11 @@ que suban todos los archivos e imágenes y solo entonces pulsa "Add Product". An
 al siguiente, esperar a que la URL sea `/product/addit` ("was added successfully"); si se
 navega antes, el envío se pierde.
 
-## Productos subidos (27, todos Invisible, 1 dic 2026)
+## Productos subidos (27, subidos Invisible el 1 dic 2026, Visibles desde el 4 dic 2026)
 
-Pendiente: Ricardo revisa cada uno y él lo cambia a Visible.
+Del 1 al 4 dic: 0 visitas y 0 ventas (estaban ocultos). El 4 dic Ricardo pidió ponerlos
+Visibles; la tienda pública `payhip.com/GridwiseWorkbooks` ya los muestra.
+Pendiente: texto "About Me" de la tienda (sigue el de ejemplo de Payhip) y promoción.
 
 | Producto | Precio (USD) | Link |
 |---|---|---|

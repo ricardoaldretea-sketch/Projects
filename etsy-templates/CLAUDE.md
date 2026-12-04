@@ -107,6 +107,6 @@ scripts/       utilidades (p. ej. phase0_check.py)
   directo: falla con Excel oculto y trababa las pruebas)
 - [x] Fase 4: assets para Etsy (imágenes reales vía LibreOffice + Gelasio, listing.json x27, overview.csv; ver docs/etsy-assets.md). Pendiente de Ricardo: revisión y línea {{AI_DISCLOSURE}}
 - [~] Fase 5: Etsy descartado (ver arriba); código de etsy/ en pausa.
-- [~] Fase 6: Payhip. Tienda creada, PayPal conectado, los 27 productos (22 plantillas + 5 bundles)
-  subidos como Invisible el 1 dic 2026; links en docs/payhip-setup.md. Pendiente de Ricardo:
-  revisar cada producto y cambiarlo a Visible.
+- [x] Fase 6: Payhip. Tienda creada, PayPal conectado, los 27 productos (22 plantillas + 5 bundles)
+  subidos el 1 dic 2026 y Visibles desde el 4 dic 2026 (pedido de Ricardo); links en
+  docs/payhip-setup.md. Siguiente: promoción y, si Ricardo aprueba, Gumroad como segunda tienda.

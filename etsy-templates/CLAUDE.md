@@ -111,5 +111,5 @@ scripts/       utilidades (p. ej. phase0_check.py)
   subidos el 1 dic 2026 y Visibles desde el 4 dic 2026 (pedido de Ricardo); links en
   docs/payhip-setup.md.
 - [~] Fase 7: promoción en Pinterest. 27 pines 1000x1500 con capturas reales y textos en
-  listings/pinterest_pins.csv (`python src/pinterest_pins.py`, ver docs/pinterest.md). Falta que
-  Ricardo cree la cuenta Pinterest Business; después se suben con el Pin builder.
+  listings/pinterest_pins.csv (`python src/pinterest_pins.py`, ver docs/pinterest.md). Cuenta Business y 5
+  tableros creados; 5 pines publicados el 4 dic 2026, faltan 22 (ver docs/pinterest.md).

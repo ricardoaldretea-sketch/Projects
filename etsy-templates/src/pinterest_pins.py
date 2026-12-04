@@ -218,7 +218,7 @@ def pin_title(p):
 
 
 def pin_description(p):
-    head = f"{p['name']} for Excel. {p['blurb']}."
+    head = f"{p['name']} for Excel. {p['blurb'].rstrip('.')}" + ("" if p["blurb"].endswith("?") else ".")
     feats = " ".join(f"{b}." for b in p["benefits"])
     tail = (" Comes as .xlsm with one-click buttons and .xlsx without macros (Mac, Excel for the web)."
             " Opens with example data and a step-by-step PDF guide. Instant download.")

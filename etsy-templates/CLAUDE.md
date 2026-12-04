@@ -109,4 +109,7 @@ scripts/       utilidades (p. ej. phase0_check.py)
 - [~] Fase 5: Etsy descartado (ver arriba); código de etsy/ en pausa.
 - [x] Fase 6: Payhip. Tienda creada, PayPal conectado, los 27 productos (22 plantillas + 5 bundles)
   subidos el 1 dic 2026 y Visibles desde el 4 dic 2026 (pedido de Ricardo); links en
-  docs/payhip-setup.md. Siguiente: promoción y, si Ricardo aprueba, Gumroad como segunda tienda.
+  docs/payhip-setup.md.
+- [~] Fase 7: promoción en Pinterest. 27 pines 1000x1500 con capturas reales y textos en
+  listings/pinterest_pins.csv (`python src/pinterest_pins.py`, ver docs/pinterest.md). Falta que
+  Ricardo cree la cuenta Pinterest Business; después se suben con el Pin builder.

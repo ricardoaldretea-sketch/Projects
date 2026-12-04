@@ -52,7 +52,7 @@ Del 1 al 4 dic: 0 visitas y 0 ventas (estaban ocultos). El 4 dic Ricardo pidió 
 Visibles; la tienda pública `payhip.com/GridwiseWorkbooks` ya los muestra.
 Sección "About Me" de la tienda (Store > Store Builder > About Me): título "About Gridwise
 Workbooks", texto propio en inglés y sin la foto de ejemplo de Payhip (4 dic 2026).
-Pendiente: promoción.
+Promoción: pines de Pinterest listos (ver `docs/pinterest.md`); falta la cuenta de Pinterest.
 
 | Producto | Precio (USD) | Link |
 |---|---|---|

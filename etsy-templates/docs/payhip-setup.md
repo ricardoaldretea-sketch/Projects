@@ -50,7 +50,9 @@ navega antes, el envío se pierde.
 
 Del 1 al 4 dic: 0 visitas y 0 ventas (estaban ocultos). El 4 dic Ricardo pidió ponerlos
 Visibles; la tienda pública `payhip.com/GridwiseWorkbooks` ya los muestra.
-Pendiente: texto "About Me" de la tienda (sigue el de ejemplo de Payhip) y promoción.
+Sección "About Me" de la tienda (Store > Store Builder > About Me): título "About Gridwise
+Workbooks", texto propio en inglés y sin la foto de ejemplo de Payhip (4 dic 2026).
+Pendiente: promoción.
 
 | Producto | Precio (USD) | Link |
 |---|---|---|

@@ -1,19 +1,22 @@
 Option Explicit
 
 ' =====================================================================
-'  SAP Actuals - runs YPSACTUALS for each row, exports it to Excel,
+'  SAP Actuals - runs YPSACTUALS, exports the result to Excel,
 '  cleans the table and builds a pivot table.
 '
 '  Reads the "Actuals Input" sheet through named ranges:
-'    ACT_Names     Show names of people charging? Yes/No (all rows)
+'    ACT_Overview  Checkbox. TRUE = all projects in ONE SAP run and ONE file
+'                  (overview, pivot by Project definition).
+'                  FALSE = one SAP run and one file per row (detailed pivot).
+'    ACT_Names     Show names of people charging? Yes/No (one-file-per-row mode)
+'    ACT_From      Posting date from (optional)
+'    ACT_To        Posting date to   (optional)
 '    ACT_Folder    Export folder (blank = "SAP Actuals Exports" next to this file)
 '    ACT_Projects  Project ID column. Next columns of each row:
 '                  +1 WBS Element, +2 Network, +3 Activity  (optional)
 '                  +4 Status, +5 Output File, +6 Last Update (written by the macro)
 '
-'  Buttons:
-'    RunActuals   runs every row
-'    ClearStatus  clears Status, Output File and Last Update
+'  Buttons: RunActuals (Run in SAP), ClearStatus
 ' =====================================================================
 
 Private Const APP_TITLE As String = "SAP Actuals"
@@ -22,66 +25,45 @@ Private Const ST_OK As String = "Done"
 Private Const ST_RUNNING As String = "In progress..."
 Private Const DEFAULT_FOLDER As String = "SAP Actuals Exports"
 
+' =====================================================================
+'  Run button: the Overview checkbox decides the mode
+' =====================================================================
 Public Sub RunActuals()
-    Dim namesTxt As String, showNames As Boolean, folder As String
-    Dim c As Range, rowCells As Collection, r As Variant
+    If IsChecked(NamedCell("ACT_Overview").Value) Then
+        RunOverview
+    Else
+        RunEachRow
+    End If
+End Sub
+
+' =====================================================================
+'  Detailed: one SAP run and one file per row
+' =====================================================================
+Private Sub RunEachRow()
+    Dim showNames As Boolean, folder As String, dFrom As String, dTo As String
+    Dim rowCells As Collection, r As Variant, c As Range, prjs As Collection
     Dim prj As String, wbs As String, net As String, act As String
-    Dim key As String, seen As String
     Dim session As Object
     Dim n As Long, total As Long, okCount As Long, errCount As Long
     Dim fileBase As String, exported As String, saved As String, errTxt As String
 
-    ' ---------- Read and validate input ----------
-    namesTxt = UCase(Trim(CStr(NamedCell("ACT_Names").Value)))
-    If namesTxt <> "YES" And namesTxt <> "NO" Then
-        Warn "Select Yes or No in 'Show names of people charging?'.": Exit Sub
-    End If
-    showNames = (namesTxt = "YES")
-
-    folder = ExportFolder()
-    If Not EnsureFolder(folder) Then
-        Warn "The export folder does not exist and could not be created:" & vbCrLf & folder: Exit Sub
-    End If
-
-    Set rowCells = New Collection
-    seen = "|"
-    For Each c In NamedCell("ACT_Projects").Cells
-        prj = CleanVal(c.Value)
-        wbs = CleanVal(c.Offset(0, 1).Value)
-        net = CleanVal(c.Offset(0, 2).Value)
-        act = CleanVal(c.Offset(0, 3).Value)
-        If prj = "" And (wbs <> "" Or net <> "" Or act <> "") Then
-            c.Select
-            Warn "Row " & c.Row & ": Project ID is required (also when WBS Element, Network or Activity is used).": Exit Sub
-        End If
-        If prj <> "" Then
-            key = prj & "/" & wbs & "/" & net & "/" & act
-            If InStr(seen, "|" & key & "|") > 0 Then
-                c.Select
-                Warn "Row " & c.Row & " is duplicated (" & key & "). Please fix the list.": Exit Sub
-            End If
-            seen = seen & key & "|"
-            rowCells.Add c
-        End If
-    Next c
-
+    If Not ReadSettings(showNames, folder, dFrom, dTo) Then Exit Sub
+    Set rowCells = CollectRows()
+    If rowCells Is Nothing Then Exit Sub
     total = rowCells.Count
-    If total = 0 Then
-        Warn "There are no rows to run. Enter at least one Project ID.": Exit Sub
-    End If
 
-    If MsgBox("Rows to run: " & total & vbCrLf & _
+    If MsgBox("Detailed: one file per row" & vbCrLf & vbCrLf & _
+              "Rows to run: " & total & vbCrLf & _
               "Show names: " & IIf(showNames, "Yes", "No") & vbCrLf & _
+              "Posting dates: " & DateText(dFrom, dTo) & vbCrLf & _
               "Export folder: " & folder & vbCrLf & vbCrLf & _
               "SAP GUI must be open and logged in. Do not use SAP or Excel while it runs." & vbCrLf & _
               "Continue?", vbOKCancel + vbInformation, APP_TITLE) = vbCancel Then Exit Sub
 
-    ' ---------- Connect to SAP ----------
     Set session = ConnectSAP()
     If session Is Nothing Then Exit Sub
     session.findById("wnd[0]").maximize
 
-    ' ---------- One loop per row ----------
     On Error GoTo RowFailed
     For Each r In rowCells
         Set c = r
@@ -93,12 +75,14 @@ Public Sub RunActuals()
         Application.StatusBar = "SAP Actuals: row " & n & " of " & total & " (" & prj & ")"
         SetStatus c, ST_RUNNING, ""
 
+        Set prjs = New Collection
+        prjs.Add prj
         fileBase = SafeName(prj & IIf(wbs <> "", "_" & wbs, "") & IIf(net <> "", "_" & net, "") & _
-                            IIf(act <> "", "_" & act, ""))
-        exported = RunExport(session, prj, wbs, net, act, folder, fileBase)
-        saved = BuildReport(exported, folder, fileBase, showNames, _
+                            IIf(act <> "", "_" & act, "") & DateTag(dFrom, dTo))
+        exported = RunExport(session, prjs, wbs, net, act, dFrom, dTo, folder, fileBase)
+        saved = BuildReport(exported, folder, fileBase, IIf(showNames, "NAMES", "WBS"), _
                             prj & IIf(wbs <> "", " / WBS " & wbs, "") & IIf(net <> "", " / Network " & net, "") & _
-                            IIf(act <> "", " / Activity " & act, ""))
+                            IIf(act <> "", " / Activity " & act, ""), dFrom, dTo)
 
         SetStatus c, ST_OK, saved
         okCount = okCount + 1
@@ -107,7 +91,6 @@ NextRow:
     On Error GoTo 0
 
     ResetSAP session
-    Application.ScreenUpdating = True
     Application.StatusBar = False
     MsgBox "Finished." & vbCrLf & okCount & " done, " & errCount & " with error." & vbCrLf & vbCrLf & _
            "Files are in:" & vbCrLf & folder, _
@@ -124,6 +107,83 @@ RowFailed:
     Resume NextRow
 End Sub
 
+' =====================================================================
+'  Overview: all projects in one SAP run and one file, pivot by project
+' =====================================================================
+Private Sub RunOverview()
+    Dim showNames As Boolean, folder As String, dFrom As String, dTo As String
+    Dim rowCells As Collection, r As Variant, c As Range
+    Dim prjs As Collection, seen As String, prj As String, ignored As Boolean
+    Dim session As Object, fileBase As String, exported As String, saved As String, errTxt As String
+
+    If Not ReadSettings(showNames, folder, dFrom, dTo) Then Exit Sub
+    Set rowCells = CollectRows()
+    If rowCells Is Nothing Then Exit Sub
+
+    Set prjs = New Collection
+    seen = "|"
+    For Each r In rowCells
+        Set c = r
+        prj = CleanVal(c.Value)
+        If InStr(seen, "|" & prj & "|") = 0 Then
+            seen = seen & prj & "|"
+            prjs.Add prj
+        End If
+        If CleanVal(c.Offset(0, 1).Value) & CleanVal(c.Offset(0, 2).Value) & CleanVal(c.Offset(0, 3).Value) <> "" Then
+            ignored = True
+        End If
+    Next r
+
+    If MsgBox("Overview: all projects in one file" & vbCrLf & vbCrLf & _
+              "Projects: " & prjs.Count & vbCrLf & _
+              "Posting dates: " & DateText(dFrom, dTo) & vbCrLf & _
+              "Export folder: " & folder & vbCrLf & _
+              IIf(ignored, vbCrLf & "Note: WBS Element, Network and Activity are ignored in the overview." & vbCrLf & _
+                           "Uncheck Overview to get one detailed file per row." & vbCrLf, "") & _
+              vbCrLf & "SAP GUI must be open and logged in. Do not use SAP or Excel while it runs." & vbCrLf & _
+              "Continue?", vbOKCancel + vbInformation, APP_TITLE) = vbCancel Then Exit Sub
+
+    Set session = ConnectSAP()
+    If session Is Nothing Then Exit Sub
+    session.findById("wnd[0]").maximize
+
+    On Error GoTo Failed
+    Application.StatusBar = "SAP Actuals: " & prjs.Count & " projects together"
+    For Each r In rowCells
+        Set c = r
+        SetStatus c, ST_RUNNING, ""
+    Next r
+
+    fileBase = SafeName("Projects (" & prjs.Count & ")" & DateTag(dFrom, dTo))
+    exported = RunExport(session, prjs, "", "", "", dFrom, dTo, folder, fileBase)
+    saved = BuildReport(exported, folder, fileBase, "PROJECT", prjs.Count & " projects", dFrom, dTo)
+
+    For Each r In rowCells
+        Set c = r
+        SetStatus c, ST_OK & " (overview)", saved
+    Next r
+    On Error GoTo 0
+
+    ResetSAP session
+    Application.StatusBar = False
+    MsgBox "Finished. " & prjs.Count & " projects in one file:" & vbCrLf & saved, _
+           vbInformation + vbSystemModal, APP_TITLE
+    Exit Sub
+
+Failed:
+    errTxt = Err.Description
+    On Error Resume Next
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    Application.StatusBar = False
+    For Each r In rowCells
+        Set c = r
+        SetStatus c, "Error: " & errTxt, ""
+    Next r
+    ResetSAP session
+    MsgBox "Stopped." & vbCrLf & "Reason: " & errTxt, vbCritical + vbSystemModal, APP_TITLE
+End Sub
+
 Public Sub ClearStatus()
     With NamedCell("ACT_Projects").Offset(0, 4).Resize(, 3)
         .ClearHyperlinks
@@ -132,22 +192,94 @@ Public Sub ClearStatus()
 End Sub
 
 ' =====================================================================
-'  SAP: run YPSACTUALS and export the grid to <folder>\<fileBase>.xlsx
+'  Input
 ' =====================================================================
-Private Function RunExport(ses As Object, prj As String, wbs As String, net As String, _
-                           act As String, folder As String, fileBase As String) As String
-    Dim fullPath As String, grid As Object, pathFld As Object
+Private Function ReadSettings(showNames As Boolean, folder As String, _
+                              dFrom As String, dTo As String) As Boolean
+    Dim namesTxt As String, vFrom As Variant, vTo As Variant
+
+    namesTxt = UCase(Trim(CStr(NamedCell("ACT_Names").Value)))
+    If namesTxt <> "YES" And namesTxt <> "NO" Then
+        Warn "Select Yes or No in 'Show names of people charging?'.": Exit Function
+    End If
+    showNames = (namesTxt = "YES")
+
+    vFrom = NamedCell("ACT_From").Value
+    vTo = NamedCell("ACT_To").Value
+    dFrom = SapDate(vFrom)
+    dTo = SapDate(vTo)
+    If dFrom = "" And dTo <> "" Then
+        Warn "Enter the 'Posting date from' too (or clear 'Posting date to').": Exit Function
+    End If
+    If VarType(vFrom) = vbDate And VarType(vTo) = vbDate Then
+        If vTo < vFrom Then Warn "'Posting date to' is before 'Posting date from'.": Exit Function
+    End If
+
+    folder = ExportFolder()
+    If Not EnsureFolder(folder) Then
+        Warn "The export folder does not exist and could not be created:" & vbCrLf & folder: Exit Function
+    End If
+    ReadSettings = True
+End Function
+
+' Valid rows (Project ID filled); Nothing if the list has a problem
+Private Function CollectRows() As Collection
+    Dim c As Range, found As Collection, key As String, seen As String
+    Dim prj As String, wbs As String, net As String, act As String
+
+    Set found = New Collection
+    seen = "|"
+    For Each c In NamedCell("ACT_Projects").Cells
+        prj = CleanVal(c.Value)
+        wbs = CleanVal(c.Offset(0, 1).Value)
+        net = CleanVal(c.Offset(0, 2).Value)
+        act = CleanVal(c.Offset(0, 3).Value)
+        If prj = "" And (wbs <> "" Or net <> "" Or act <> "") Then
+            c.Select
+            Warn "Row " & c.Row & ": Project ID is required (also when WBS Element, Network or Activity is used).": Exit Function
+        End If
+        If prj <> "" Then
+            key = prj & "/" & wbs & "/" & net & "/" & act
+            If InStr(seen, "|" & key & "|") > 0 Then
+                c.Select
+                Warn "Row " & c.Row & " is duplicated (" & key & "). Please fix the list.": Exit Function
+            End If
+            seen = seen & key & "|"
+            found.Add c
+        End If
+    Next c
+
+    If found.Count = 0 Then
+        Warn "There are no rows to run. Enter at least one Project ID.": Exit Function
+    End If
+    Set CollectRows = found
+End Function
+
+' =====================================================================
+'  SAP: run YPSACTUALS and export the grid to <folder>\<fileBase>.xlsx
+'  1 project  -> typed in the Project field
+'  2+ projects -> pasted in the Project multiple selection
+' =====================================================================
+Private Function RunExport(ses As Object, prjs As Collection, wbs As String, net As String, act As String, _
+                           dFrom As String, dTo As String, folder As String, fileBase As String) As String
+    Dim fullPath As String, grid As Object, pathFld As Object, oneProj As Boolean
 
     fullPath = folder & "\" & fileBase & ".xlsx"
     RemoveOldFile fullPath
+    oneProj = (prjs.Count = 1)
 
     ' --- Selection screen (blank fields are cleared so no saved values are used) ---
     ResetSAP ses
     ses.findById("wnd[0]/tbar[0]/okcd").Text = "/n" & TCODE
     ses.findById("wnd[0]").sendVKey 0
-    SetSelection ses, prj, wbs, net, act
+    If oneProj Then
+        SetSelection ses, CStr(prjs(1)), wbs, net, act, dFrom, dTo, True
+    Else
+        SetSelection ses, "", "", "", "", dFrom, dTo, True
+        PasteProjects ses, prjs
+    End If
     ses.findById("wnd[0]").sendVKey 0
-    SetSelection ses, prj, wbs, net, act      ' again: SAP can refill fields after Enter
+    SetSelection ses, IIf(oneProj, CStr(prjs(1)), ""), wbs, net, act, dFrom, dTo, oneProj   ' SAP can refill fields after Enter
     ses.findById("wnd[0]/tbar[1]/btn[8]").press
 
     ' Information pop-up after executing -> OK
@@ -186,8 +318,9 @@ Private Function RunExport(ses As Object, prj As String, wbs As String, net As S
     RunExport = fullPath
 End Function
 
-Private Sub SetSelection(ses As Object, prj As String, wbs As String, net As String, act As String)
-    ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = prj
+Private Sub SetSelection(ses As Object, prj As String, wbs As String, net As String, act As String, _
+                         dFrom As String, dTo As String, setProject As Boolean)
+    If setProject Then ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = prj
     SetField ses, "CN_PROJN-HIGH", ""
     SetField ses, "CN_PSPNR-LOW", wbs
     SetField ses, "CN_PSPNR-HIGH", ""
@@ -195,17 +328,58 @@ Private Sub SetSelection(ses As Object, prj As String, wbs As String, net As Str
     SetField ses, "CN_NETNR-HIGH", ""
     SetField ses, "CN_ACTVT-LOW", act
     SetField ses, "CN_ACTVT-HIGH", ""
+    If dFrom <> "" And ses.findById("wnd[0]/usr/ctxtS_BUDAT-LOW", False) Is Nothing Then
+        Err.Raise vbObjectError + 13, , "Posting date field (S_BUDAT) not found in " & TCODE & "."
+    End If
+    SetField ses, "S_BUDAT-LOW", dFrom
+    SetField ses, "S_BUDAT-HIGH", dTo
+End Sub
+
+' Opens the Project multiple selection and pastes the list from the clipboard
+Private Sub PasteProjects(ses As Object, prjs As Collection)
+    Dim btn As Object, tmp As Workbook, i As Long, eNum As Long, eDesc As String
+
+    ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = ""
+    Set btn = ses.findById("wnd[0]/usr/btn%_CN_PROJN_%_APP_%-VALU_PUSH", False)
+    If btn Is Nothing Then Set btn = ses.findById("wnd[0]/usr/btn%CN_PROJN%APP%-VALU_PUSH", False)
+    If btn Is Nothing Then Err.Raise vbObjectError + 12, , "Multiple selection button for Project not found."
+    btn.press
+
+    ' Put the list on the clipboard through a temporary workbook
+    Application.ScreenUpdating = False
+    Set tmp = Workbooks.Add
+    With tmp.Worksheets(1)
+        .Columns(1).NumberFormat = "@"
+        For i = 1 To prjs.Count
+            .Cells(i, 1).Value = CStr(prjs(i))
+        Next i
+        .Range(.Cells(1, 1), .Cells(prjs.Count, 1)).Copy
+    End With
+
+    On Error Resume Next
+    ses.findById("wnd[1]/tbar[0]/btn[24]").press          ' Upload from clipboard
+    If Err.Number = 0 Then ses.findById("wnd[1]/tbar[0]/btn[8]").press   ' Copy (accept)
+    eNum = Err.Number: eDesc = Err.Description
+    On Error GoTo 0
+
+    Application.CutCopyMode = False
+    tmp.Close SaveChanges:=False
+    ThisWorkbook.Activate
+    Application.ScreenUpdating = True
+    If eNum <> 0 Then Err.Raise vbObjectError + 12, , "Could not paste the project list in SAP: " & eDesc
 End Sub
 
 ' =====================================================================
 '  Excel: clean the exported table and build the pivot table
+'  layout: "WBS"     WBS Element > WBS Description > Op description
+'          "NAMES"   WBS Description > Op description > Last Name > First Name
+'          "PROJECT" Project definition
 ' =====================================================================
-Private Function BuildReport(filePath As String, folder As String, fileBase As String, _
-                             showNames As Boolean, title As String) As String
+Private Function BuildReport(filePath As String, folder As String, fileBase As String, layout As String, _
+                             title As String, dFrom As String, dTo As String) As String
     Dim wb As Workbook, ws As Worksheet, pws As Worksheet
-    Dim lastRow As Long, lastCol As Long, i As Long
-    Dim fWbs As String, fWbsDesc As String, fOpDesc As String, fVal As String
-    Dim fLast As String, fFirst As String
+    Dim lastRow As Long, lastCol As Long, i As Long, valCol As Long
+    Dim fVal As String, f1 As String, f2 As String, f3 As String, f4 As String
     Dim pc As PivotCache, pt As PivotTable, df As PivotField
     Dim srcAddr As String, savePath As String
 
@@ -239,23 +413,29 @@ Private Function BuildReport(filePath As String, folder As String, fileBase As S
 
     FixHeaders ws, lastCol                               ' no blank or repeated headers
 
-    fWbs = HeaderName(ws, lastCol, "WBS Element")
-    fWbsDesc = HeaderName(ws, lastCol, "WBS Description")
-    fOpDesc = HeaderName(ws, lastCol, "Op description")
     fVal = HeaderName(ws, lastCol, "Val/CO Curr")
-    If showNames Then
-        fLast = HeaderName(ws, lastCol, "Last Name")
-        fFirst = HeaderName(ws, lastCol, "First Name")
-    End If
+    Select Case layout
+        Case "NAMES"
+            f1 = HeaderName(ws, lastCol, "WBS Description")
+            f2 = HeaderName(ws, lastCol, "Op description")
+            f3 = HeaderName(ws, lastCol, "Last Name")
+            f4 = HeaderName(ws, lastCol, "First Name")
+        Case "WBS"
+            f1 = HeaderName(ws, lastCol, "WBS Element")
+            f2 = HeaderName(ws, lastCol, "WBS Description")
+            f3 = HeaderName(ws, lastCol, "Op description")
+        Case Else
+            f1 = HeaderName(ws, lastCol, "Project definition")
+    End Select
 
-    ToNumbers ws.Range(ws.Cells(2, HeaderCol(ws, lastCol, fVal)), _
-                       ws.Cells(lastRow, HeaderCol(ws, lastCol, fVal)))
+    valCol = HeaderCol(ws, lastCol, fVal)
+    ToNumbers ws.Range(ws.Cells(2, valCol), ws.Cells(lastRow, valCol))
 
     With ws
         If .AutoFilterMode Then .AutoFilterMode = False
         .Range(.Cells(1, 1), .Cells(lastRow, lastCol)).AutoFilter
         .Rows(1).Font.Bold = True
-        .Columns(HeaderCol(ws, lastCol, fVal)).NumberFormat = "#,##0.00_);(#,##0.00)"
+        .Columns(valCol).NumberFormat = "#,##0.00_);(#,##0.00)"
         .Range(.Cells(1, 1), .Cells(1, lastCol)).EntireColumn.AutoFit
     End With
 
@@ -277,24 +457,28 @@ Private Function BuildReport(filePath As String, folder As String, fileBase As S
         .PivotCache.RefreshOnFileOpen = False
     End With
 
-    If showNames Then
-        AddRowField pt, fWbsDesc, 1
-        AddRowField pt, fOpDesc, 2
-        AddRowField pt, fLast, 3
-        AddRowField pt, fFirst, 4
-        pt.PivotFields(fLast).LayoutForm = xlTabular
-        pt.PivotFields(fFirst).LayoutForm = xlTabular
-        NoSubtotals pt.PivotFields(fWbsDesc)
-        NoSubtotals pt.PivotFields(fOpDesc)
-        NoSubtotals pt.PivotFields(fLast)
-        HideBlank pt.PivotFields(fWbsDesc)
-    Else
-        AddRowField pt, fWbs, 1
-        AddRowField pt, fWbsDesc, 2
-        AddRowField pt, fOpDesc, 3
-        NoSubtotals pt.PivotFields(fWbs)
-        HideBlank pt.PivotFields(fWbs)
-    End If
+    Select Case layout
+        Case "NAMES"
+            AddRowField pt, f1, 1
+            AddRowField pt, f2, 2
+            AddRowField pt, f3, 3
+            AddRowField pt, f4, 4
+            pt.PivotFields(f3).LayoutForm = xlTabular
+            pt.PivotFields(f4).LayoutForm = xlTabular
+            NoSubtotals pt.PivotFields(f1)
+            NoSubtotals pt.PivotFields(f2)
+            NoSubtotals pt.PivotFields(f3)
+            HideBlank pt.PivotFields(f1)
+        Case "WBS"
+            AddRowField pt, f1, 1
+            AddRowField pt, f2, 2
+            AddRowField pt, f3, 3
+            NoSubtotals pt.PivotFields(f1)
+            HideBlank pt.PivotFields(f1)
+        Case Else
+            AddRowField pt, f1, 1
+            HideBlank pt.PivotFields(f1)
+    End Select
 
     Set df = pt.AddDataField(pt.PivotFields(fVal), "Sum of " & fVal, xlSum)
     df.NumberFormat = "$#,##0.00_);($#,##0.00)"
@@ -303,8 +487,8 @@ Private Function BuildReport(filePath As String, folder As String, fileBase As S
         .Range("A1").Value = "SAP Actuals - " & title
         .Range("A1").Font.Bold = True
         .Range("A1").Font.Size = 14
-        .Range("A2").Value = "YPSACTUALS export " & Format(Now, "mm/dd/yyyy hh:mm") & _
-                             IIf(showNames, "  -  with names", "")
+        .Range("A2").Value = "Posting dates: " & DateText(dFrom, dTo) & "   |   YPSACTUALS export " & _
+                             Format(Now, "mm/dd/yyyy hh:mm") & IIf(layout = "NAMES", "   |   with names", "")
         .Range("A2").Font.Italic = True
         .Columns("A:F").AutoFit
         .Activate
@@ -408,8 +592,42 @@ Private Sub Warn(msg As String)
     MsgBox msg, vbExclamation, APP_TITLE
 End Sub
 
+' Checkbox cell (TRUE/FALSE); also accepts Yes / X typed by hand
+Private Function IsChecked(v As Variant) As Boolean
+    Dim t As String
+    If VarType(v) = vbBoolean Then
+        IsChecked = v
+    Else
+        t = UCase(Trim(CStr(v)))
+        IsChecked = (t = "TRUE" Or t = "YES" Or t = "X" Or t = "1" Or t = "VERDADERO")
+    End If
+End Function
+
 Private Function CleanVal(v As Variant) As String
     CleanVal = UCase(Trim(CStr(v)))
+End Function
+
+' Date for the SAP field (mm/dd/yyyy); text is passed as typed
+Private Function SapDate(v As Variant) As String
+    If VarType(v) = vbDate Then
+        SapDate = Format(v, "mm/dd/yyyy")
+    Else
+        SapDate = Trim(CStr(v))
+    End If
+End Function
+
+Private Function DateText(dFrom As String, dTo As String) As String
+    If dFrom = "" Then
+        DateText = "all"
+    ElseIf dTo = "" Then
+        DateText = dFrom
+    Else
+        DateText = dFrom & " - " & dTo
+    End If
+End Function
+
+Private Function DateTag(dFrom As String, dTo As String) As String
+    If dFrom <> "" Then DateTag = " " & dFrom & IIf(dTo <> "", " to " & dTo, "")
 End Function
 
 Private Function ExportFolder() As String

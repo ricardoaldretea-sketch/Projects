@@ -1,0 +1,532 @@
+Option Explicit
+
+' =====================================================================
+'  SAP Actuals - runs YPSACTUALS for each row, exports it to Excel,
+'  cleans the table and builds a pivot table.
+'
+'  Reads the "Actuals Input" sheet through named ranges:
+'    ACT_Names     Show names of people charging? Yes/No (all rows)
+'    ACT_Folder    Export folder (blank = "SAP Actuals Exports" next to this file)
+'    ACT_Projects  Project ID column. Next columns of each row:
+'                  +1 WBS Element, +2 Network, +3 Activity  (optional)
+'                  +4 Status, +5 Output File, +6 Last Update (written by the macro)
+'
+'  Buttons:
+'    RunActuals   runs every row
+'    ClearStatus  clears Status, Output File and Last Update
+' =====================================================================
+
+Private Const APP_TITLE As String = "SAP Actuals"
+Private Const TCODE As String = "YPSACTUALS"
+Private Const ST_OK As String = "Done"
+Private Const ST_RUNNING As String = "In progress..."
+Private Const DEFAULT_FOLDER As String = "SAP Actuals Exports"
+
+Public Sub RunActuals()
+    Dim namesTxt As String, showNames As Boolean, folder As String
+    Dim c As Range, rowCells As Collection, r As Variant
+    Dim prj As String, wbs As String, net As String, act As String
+    Dim key As String, seen As String
+    Dim session As Object
+    Dim n As Long, total As Long, okCount As Long, errCount As Long
+    Dim fileBase As String, exported As String, saved As String, errTxt As String
+
+    ' ---------- Read and validate input ----------
+    namesTxt = UCase(Trim(CStr(NamedCell("ACT_Names").Value)))
+    If namesTxt <> "YES" And namesTxt <> "NO" Then
+        Warn "Select Yes or No in 'Show names of people charging?'.": Exit Sub
+    End If
+    showNames = (namesTxt = "YES")
+
+    folder = ExportFolder()
+    If Not EnsureFolder(folder) Then
+        Warn "The export folder does not exist and could not be created:" & vbCrLf & folder: Exit Sub
+    End If
+
+    Set rowCells = New Collection
+    seen = "|"
+    For Each c In NamedCell("ACT_Projects").Cells
+        prj = CleanVal(c.Value)
+        wbs = CleanVal(c.Offset(0, 1).Value)
+        net = CleanVal(c.Offset(0, 2).Value)
+        act = CleanVal(c.Offset(0, 3).Value)
+        If prj = "" And (wbs <> "" Or net <> "" Or act <> "") Then
+            c.Select
+            Warn "Row " & c.Row & ": Project ID is required (also when WBS Element, Network or Activity is used).": Exit Sub
+        End If
+        If prj <> "" Then
+            key = prj & "/" & wbs & "/" & net & "/" & act
+            If InStr(seen, "|" & key & "|") > 0 Then
+                c.Select
+                Warn "Row " & c.Row & " is duplicated (" & key & "). Please fix the list.": Exit Sub
+            End If
+            seen = seen & key & "|"
+            rowCells.Add c
+        End If
+    Next c
+
+    total = rowCells.Count
+    If total = 0 Then
+        Warn "There are no rows to run. Enter at least one Project ID.": Exit Sub
+    End If
+
+    If MsgBox("Rows to run: " & total & vbCrLf & _
+              "Show names: " & IIf(showNames, "Yes", "No") & vbCrLf & _
+              "Export folder: " & folder & vbCrLf & vbCrLf & _
+              "SAP GUI must be open and logged in. Do not use SAP or Excel while it runs." & vbCrLf & _
+              "Continue?", vbOKCancel + vbInformation, APP_TITLE) = vbCancel Then Exit Sub
+
+    ' ---------- Connect to SAP ----------
+    Set session = ConnectSAP()
+    If session Is Nothing Then Exit Sub
+    session.findById("wnd[0]").maximize
+
+    ' ---------- One loop per row ----------
+    On Error GoTo RowFailed
+    For Each r In rowCells
+        Set c = r
+        prj = CleanVal(c.Value)
+        wbs = CleanVal(c.Offset(0, 1).Value)
+        net = CleanVal(c.Offset(0, 2).Value)
+        act = CleanVal(c.Offset(0, 3).Value)
+        n = n + 1
+        Application.StatusBar = "SAP Actuals: row " & n & " of " & total & " (" & prj & ")"
+        SetStatus c, ST_RUNNING, ""
+
+        fileBase = SafeName(prj & IIf(wbs <> "", "_" & wbs, "") & IIf(net <> "", "_" & net, "") & _
+                            IIf(act <> "", "_" & act, ""))
+        exported = RunExport(session, prj, wbs, net, act, folder, fileBase)
+        saved = BuildReport(exported, folder, fileBase, showNames, _
+                            prj & IIf(wbs <> "", " / WBS " & wbs, "") & IIf(net <> "", " / Network " & net, "") & _
+                            IIf(act <> "", " / Activity " & act, ""))
+
+        SetStatus c, ST_OK, saved
+        okCount = okCount + 1
+NextRow:
+    Next r
+    On Error GoTo 0
+
+    ResetSAP session
+    Application.ScreenUpdating = True
+    Application.StatusBar = False
+    MsgBox "Finished." & vbCrLf & okCount & " done, " & errCount & " with error." & vbCrLf & vbCrLf & _
+           "Files are in:" & vbCrLf & folder, _
+           IIf(errCount = 0, vbInformation, vbExclamation) + vbSystemModal, APP_TITLE
+    Exit Sub
+
+RowFailed:
+    errTxt = Err.Description
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    SetStatus c, "Error: " & errTxt, ""
+    errCount = errCount + 1
+    ResetSAP session
+    Resume NextRow
+End Sub
+
+Public Sub ClearStatus()
+    With NamedCell("ACT_Projects").Offset(0, 4).Resize(, 3)
+        .ClearHyperlinks
+        .ClearContents
+    End With
+End Sub
+
+' =====================================================================
+'  SAP: run YPSACTUALS and export the grid to <folder>\<fileBase>.xlsx
+' =====================================================================
+Private Function RunExport(ses As Object, prj As String, wbs As String, net As String, _
+                           act As String, folder As String, fileBase As String) As String
+    Dim fullPath As String, grid As Object, pathFld As Object
+
+    fullPath = folder & "\" & fileBase & ".xlsx"
+    RemoveOldFile fullPath
+
+    ' --- Selection screen (blank fields are cleared so no saved values are used) ---
+    ResetSAP ses
+    ses.findById("wnd[0]/tbar[0]/okcd").Text = "/n" & TCODE
+    ses.findById("wnd[0]").sendVKey 0
+    SetSelection ses, prj, wbs, net, act
+    ses.findById("wnd[0]").sendVKey 0
+    SetSelection ses, prj, wbs, net, act      ' again: SAP can refill fields after Enter
+    ses.findById("wnd[0]/tbar[1]/btn[8]").press
+
+    ' Information pop-up after executing -> OK
+    If ses.Children.Count > 1 Then ses.findById("wnd[1]").sendVKey 0
+
+    Set grid = ses.findById("wnd[0]/usr/cntlGRID1/shellcont/shell", False)
+    If grid Is Nothing Then
+        Err.Raise vbObjectError + 10, , "No data in SAP. " & StatusBarText(ses)
+    End If
+
+    ' --- Export to spreadsheet ---
+    grid.currentCellRow = -1
+    grid.selectColumn "PSPNR"
+    grid.contextMenu
+    grid.selectContextMenuItem "&XXL"
+
+    ' Format pop-up (only if it appears) -> OK
+    If ses.findById("wnd[1]/usr/ctxtDY_FILENAME", False) Is Nothing Then
+        ses.findById("wnd[1]/tbar[0]/btn[0]").press
+    End If
+
+    Set pathFld = ses.findById("wnd[1]/usr/ctxtDY_PATH", False)
+    If pathFld Is Nothing Then
+        ses.findById("wnd[1]/usr/ctxtDY_FILENAME").Text = fullPath
+    Else
+        pathFld.Text = folder & "\"
+        ses.findById("wnd[1]/usr/ctxtDY_FILENAME").Text = fileBase & ".xlsx"
+    End If
+    ses.findById("wnd[1]/tbar[0]/btn[0]").press      ' Generate
+
+    If ses.Children.Count > 1 Then
+        Err.Raise vbObjectError + 11, , "SAP could not save the file. " & StatusBarText(ses)
+    End If
+
+    WaitForFile fullPath, 60
+    RunExport = fullPath
+End Function
+
+Private Sub SetSelection(ses As Object, prj As String, wbs As String, net As String, act As String)
+    ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = prj
+    SetField ses, "CN_PROJN-HIGH", ""
+    SetField ses, "CN_PSPNR-LOW", wbs
+    SetField ses, "CN_PSPNR-HIGH", ""
+    SetField ses, "CN_NETNR-LOW", net
+    SetField ses, "CN_NETNR-HIGH", ""
+    SetField ses, "CN_ACTVT-LOW", act
+    SetField ses, "CN_ACTVT-HIGH", ""
+End Sub
+
+' =====================================================================
+'  Excel: clean the exported table and build the pivot table
+' =====================================================================
+Private Function BuildReport(filePath As String, folder As String, fileBase As String, _
+                             showNames As Boolean, title As String) As String
+    Dim wb As Workbook, ws As Worksheet, pws As Worksheet
+    Dim lastRow As Long, lastCol As Long, i As Long
+    Dim fWbs As String, fWbsDesc As String, fOpDesc As String, fVal As String
+    Dim fLast As String, fFirst As String
+    Dim pc As PivotCache, pt As PivotTable, df As PivotField
+    Dim srcAddr As String, savePath As String
+
+    ' --- Open the export (SAP may have opened it already) ---
+    Set wb = FindOpenWorkbook(filePath)
+    If wb Is Nothing Then
+        Application.Wait Now + TimeSerial(0, 0, 3)
+        Set wb = FindOpenWorkbook(filePath)
+    End If
+    Application.DisplayAlerts = False
+    If wb Is Nothing Then Set wb = Workbooks.Open(filePath, UpdateLinks:=0)
+    Application.ScreenUpdating = False
+
+    Set ws = wb.Worksheets(1)
+    On Error Resume Next
+    ws.Name = "Data"
+    On Error GoTo 0
+
+    ' --- Clean the table ---
+    If Application.WorksheetFunction.CountA(ws.Cells) = 0 Then
+        Err.Raise vbObjectError + 20, , "The exported file is empty."
+    End If
+    lastRow = ws.Cells.Find("*", SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
+    lastCol = ws.Cells.Find("*", SearchOrder:=xlByColumns, SearchDirection:=xlPrevious).Column
+
+    For i = lastRow To 2 Step -1                         ' remove empty rows
+        If Application.WorksheetFunction.CountA(ws.Rows(i)) = 0 Then ws.Rows(i).Delete
+    Next i
+    lastRow = ws.Cells.Find("*", SearchOrder:=xlByRows, SearchDirection:=xlPrevious).Row
+    If lastRow < 2 Then Err.Raise vbObjectError + 21, , "The exported file has no data rows."
+
+    FixHeaders ws, lastCol                               ' no blank or repeated headers
+
+    fWbs = HeaderName(ws, lastCol, "WBS Element")
+    fWbsDesc = HeaderName(ws, lastCol, "WBS Description")
+    fOpDesc = HeaderName(ws, lastCol, "Op description")
+    fVal = HeaderName(ws, lastCol, "Val/CO Curr")
+    If showNames Then
+        fLast = HeaderName(ws, lastCol, "Last Name")
+        fFirst = HeaderName(ws, lastCol, "First Name")
+    End If
+
+    ToNumbers ws.Range(ws.Cells(2, HeaderCol(ws, lastCol, fVal)), _
+                       ws.Cells(lastRow, HeaderCol(ws, lastCol, fVal)))
+
+    With ws
+        If .AutoFilterMode Then .AutoFilterMode = False
+        .Range(.Cells(1, 1), .Cells(lastRow, lastCol)).AutoFilter
+        .Rows(1).Font.Bold = True
+        .Columns(HeaderCol(ws, lastCol, fVal)).NumberFormat = "#,##0.00_);(#,##0.00)"
+        .Range(.Cells(1, 1), .Cells(1, lastCol)).EntireColumn.AutoFit
+    End With
+
+    ' --- Pivot table ---
+    Set pws = wb.Worksheets.Add(Before:=ws)
+    On Error Resume Next
+    pws.Name = "Pivot"
+    On Error GoTo 0
+
+    srcAddr = "'" & ws.Name & "'!" & ws.Range(ws.Cells(1, 1), ws.Cells(lastRow, lastCol)).Address(True, True, xlR1C1)
+    Set pc = wb.PivotCaches.Create(SourceType:=xlDatabase, SourceData:=srcAddr)
+    Set pt = pc.CreatePivotTable(TableDestination:=pws.Range("A4"), TableName:="ActualsPivot")
+
+    With pt
+        .RowAxisLayout xlCompactRow
+        .RepeatAllLabels xlRepeatLabels
+        .DisplayErrorString = False
+        .NullString = ""
+        .PivotCache.RefreshOnFileOpen = False
+    End With
+
+    If showNames Then
+        AddRowField pt, fWbsDesc, 1
+        AddRowField pt, fOpDesc, 2
+        AddRowField pt, fLast, 3
+        AddRowField pt, fFirst, 4
+        pt.PivotFields(fLast).LayoutForm = xlTabular
+        pt.PivotFields(fFirst).LayoutForm = xlTabular
+        NoSubtotals pt.PivotFields(fWbsDesc)
+        NoSubtotals pt.PivotFields(fOpDesc)
+        NoSubtotals pt.PivotFields(fLast)
+        HideBlank pt.PivotFields(fWbsDesc)
+    Else
+        AddRowField pt, fWbs, 1
+        AddRowField pt, fWbsDesc, 2
+        AddRowField pt, fOpDesc, 3
+        NoSubtotals pt.PivotFields(fWbs)
+        HideBlank pt.PivotFields(fWbs)
+    End If
+
+    Set df = pt.AddDataField(pt.PivotFields(fVal), "Sum of " & fVal, xlSum)
+    df.NumberFormat = "$#,##0.00_);($#,##0.00)"
+
+    With pws
+        .Range("A1").Value = "SAP Actuals - " & title
+        .Range("A1").Font.Bold = True
+        .Range("A1").Font.Size = 14
+        .Range("A2").Value = "YPSACTUALS export " & Format(Now, "mm/dd/yyyy hh:mm") & _
+                             IIf(showNames, "  -  with names", "")
+        .Range("A2").Font.Italic = True
+        .Columns("A:F").AutoFit
+        .Activate
+        .Range("A1").Select
+    End With
+    Application.ScreenUpdating = True
+
+    ' --- Save (same file; if SAP keeps it locked, save a copy) ---
+    savePath = filePath
+    On Error Resume Next
+    wb.SaveAs Filename:=savePath, FileFormat:=xlOpenXMLWorkbook
+    If Err.Number <> 0 Or wb.ReadOnly Then
+        Err.Clear
+        savePath = folder & "\" & fileBase & " - Pivot.xlsx"
+        RemoveOldFile savePath
+        wb.SaveAs Filename:=savePath, FileFormat:=xlOpenXMLWorkbook
+    End If
+    If Err.Number <> 0 Then
+        savePath = ""
+        Err.Clear
+    End If
+    On Error GoTo 0
+    Application.DisplayAlerts = True
+
+    If savePath = "" Then Err.Raise vbObjectError + 22, , "Pivot created but the file could not be saved."
+    BuildReport = savePath
+End Function
+
+Private Sub FixHeaders(ws As Worksheet, lastCol As Long)
+    Dim j As Long, k As Long, h As String, used As String
+    used = "|"
+    For j = 1 To lastCol
+        h = Trim(CStr(ws.Cells(1, j).Value))
+        If h = "" Then h = "Column " & j
+        If InStr(used, "|" & LCase(h) & "|") > 0 Then
+            k = 2
+            Do While InStr(used, "|" & LCase(h & " (" & k & ")") & "|") > 0
+                k = k + 1
+            Loop
+            h = h & " (" & k & ")"
+        End If
+        used = used & LCase(h) & "|"
+        ws.Cells(1, j).Value = h
+    Next j
+End Sub
+
+Private Function HeaderCol(ws As Worksheet, lastCol As Long, wanted As String) As Long
+    Dim j As Long
+    For j = 1 To lastCol
+        If LCase(Trim(CStr(ws.Cells(1, j).Value))) = LCase(wanted) Then HeaderCol = j: Exit Function
+    Next j
+End Function
+
+Private Function HeaderName(ws As Worksheet, lastCol As Long, wanted As String) As String
+    Dim j As Long
+    j = HeaderCol(ws, lastCol, wanted)
+    If j = 0 Then Err.Raise vbObjectError + 23, , "Column '" & wanted & "' not found in the SAP export (check the ALV layout)."
+    HeaderName = CStr(ws.Cells(1, j).Value)
+End Function
+
+Private Sub ToNumbers(rng As Range)
+    ' Amounts exported as text (e.g. "1,234.56-") -> numbers
+    Dim cell As Range, s As String, neg As Boolean
+    For Each cell In rng.Cells
+        If VarType(cell.Value) = vbString Then
+            s = Trim(cell.Value)
+            neg = (Right(s, 1) = "-")
+            If neg Then s = Left(s, Len(s) - 1)
+            If s <> "" And IsNumeric(s) Then cell.Value = CDbl(s) * IIf(neg, -1, 1)
+        End If
+    Next cell
+End Sub
+
+Private Sub AddRowField(pt As PivotTable, fieldName As String, pos As Long)
+    With pt.PivotFields(fieldName)
+        .Orientation = xlRowField
+        .Position = pos
+    End With
+End Sub
+
+Private Sub NoSubtotals(pf As PivotField)
+    pf.Subtotals = Array(False, False, False, False, False, False, False, False, False, False, False, False)
+End Sub
+
+Private Sub HideBlank(pf As PivotField)
+    Dim pi As PivotItem
+    On Error Resume Next
+    For Each pi In pf.PivotItems
+        If pi.Name = "(blank)" Or Trim(pi.Name) = "" Then pi.Visible = False
+    Next pi
+End Sub
+
+' =====================================================================
+'  Helpers
+' =====================================================================
+Private Function NamedCell(rangeName As String) As Range
+    Set NamedCell = ThisWorkbook.Names(rangeName).RefersToRange
+End Function
+
+Private Sub Warn(msg As String)
+    MsgBox msg, vbExclamation, APP_TITLE
+End Sub
+
+Private Function CleanVal(v As Variant) As String
+    CleanVal = UCase(Trim(CStr(v)))
+End Function
+
+Private Function ExportFolder() As String
+    Dim f As String
+    f = Trim(CStr(NamedCell("ACT_Folder").Value))
+    If f = "" Then
+        If LCase(Left(ThisWorkbook.Path, 4)) = "http" Or ThisWorkbook.Path = "" Then
+            f = Environ("USERPROFILE") & "\Documents\" & DEFAULT_FOLDER     ' file opened from OneDrive/SharePoint
+        Else
+            f = ThisWorkbook.Path & "\" & DEFAULT_FOLDER
+        End If
+    End If
+    Do While Right(f, 1) = "\"
+        f = Left(f, Len(f) - 1)
+    Loop
+    ExportFolder = f
+End Function
+
+Private Function EnsureFolder(p As String) As Boolean
+    On Error Resume Next
+    If Dir(p, vbDirectory) = "" Then MkDir p
+    EnsureFolder = (Dir(p, vbDirectory) <> "")
+End Function
+
+Private Function SafeName(s As String) As String
+    Dim ch As Variant
+    SafeName = s
+    For Each ch In Array("\", "/", ":", "*", "?", """", "<", ">", "|")
+        SafeName = Replace(SafeName, ch, "-")
+    Next ch
+End Function
+
+Private Sub SetStatus(c As Range, msg As String, filePath As String)
+    c.Offset(0, 4).Value = msg
+    c.Offset(0, 5).ClearHyperlinks
+    c.Offset(0, 5).ClearContents
+    If filePath <> "" Then
+        c.Worksheet.Hyperlinks.Add Anchor:=c.Offset(0, 5), Address:=filePath, _
+                                   TextToDisplay:=Mid(filePath, InStrRev(filePath, "\") + 1)
+    End If
+    c.Offset(0, 6).Value = Now
+End Sub
+
+Private Function FindOpenWorkbook(filePath As String) As Workbook
+    Dim w As Workbook, fName As String
+    fName = LCase(Mid(filePath, InStrRev(filePath, "\") + 1))
+    For Each w In Application.Workbooks
+        If LCase(w.FullName) = LCase(filePath) Or LCase(w.Name) = fName Then
+            Set FindOpenWorkbook = w
+            Exit Function
+        End If
+    Next w
+End Function
+
+Private Sub RemoveOldFile(filePath As String)
+    Dim w As Workbook
+    Set w = FindOpenWorkbook(filePath)
+    If Not w Is Nothing Then w.Close SaveChanges:=False
+    If Dir(filePath) <> "" Then
+        On Error Resume Next
+        Kill filePath
+        On Error GoTo 0
+        If Dir(filePath) <> "" Then
+            Err.Raise vbObjectError + 30, , "Close this file first: " & filePath
+        End If
+    End If
+End Sub
+
+Private Sub WaitForFile(filePath As String, maxSeconds As Long)
+    Dim limit As Date, lastSize As Long, fSize As Long
+    limit = Now + TimeSerial(0, 0, maxSeconds)
+    lastSize = -1
+    Do
+        If Dir(filePath) <> "" Then
+            fSize = FileLen(filePath)
+            If fSize > 0 And fSize = lastSize Then Exit Sub
+            lastSize = fSize
+        End If
+        Application.Wait Now + TimeSerial(0, 0, 1)
+        DoEvents
+    Loop While Now < limit
+    Err.Raise vbObjectError + 31, , "The exported file was not created: " & filePath
+End Sub
+
+Private Function ConnectSAP() As Object
+    Dim SapGuiAuto As Object, sapApp As Object, conn As Object
+    On Error Resume Next
+    Set SapGuiAuto = GetObject("SAPGUI")
+    If Not SapGuiAuto Is Nothing Then Set sapApp = SapGuiAuto.GetScriptingEngine
+    If Not sapApp Is Nothing Then Set conn = sapApp.Children(0)
+    If Not conn Is Nothing Then Set ConnectSAP = conn.Children(0)
+    On Error GoTo 0
+    If ConnectSAP Is Nothing Then
+        Warn "Could not connect to SAP." & vbCrLf & _
+             "Open SAP GUI, log in and make sure SAP GUI Scripting is enabled."
+    End If
+End Function
+
+Private Sub ResetSAP(ses As Object)
+    ' Closes any pop-up and goes back to the SAP start screen
+    Dim i As Integer
+    On Error Resume Next
+    For i = 1 To 5
+        If ses.Children.Count <= 1 Then Exit For
+        ses.findById("wnd[" & (ses.Children.Count - 1) & "]").sendVKey 12
+    Next i
+    ses.findById("wnd[0]/tbar[0]/okcd").Text = "/n"
+    ses.findById("wnd[0]").sendVKey 0
+End Sub
+
+Private Sub SetField(ses As Object, fieldName As String, txt As String)
+    Dim fld As Object
+    Set fld = ses.findById("wnd[0]/usr/ctxt" & fieldName, False)
+    If Not fld Is Nothing Then fld.Text = txt
+End Sub
+
+Private Function StatusBarText(ses As Object) As String
+    On Error Resume Next
+    StatusBarText = ses.findById("wnd[0]/sbar").Text
+End Function

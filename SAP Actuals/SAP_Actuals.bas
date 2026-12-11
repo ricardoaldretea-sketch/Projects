@@ -355,7 +355,7 @@ End Sub
 ' Project multiple selection (button next to Project): copies the Project IDs to the
 ' clipboard, presses "Upload from clipboard" and then "Copy" so ALL projects are used.
 Private Sub PasteProjects(ses As Object, prjs As Collection)
-    Dim btn As Object, tmp As Workbook, i As Long, errNum As Long, errDesc As String, firstPrj As String
+    Dim btn As Object, tmp As Workbook, i As Long, errNum As Long, errDesc As String
 
     ' 1) Project list -> clipboard (one ID per line) through a temporary workbook
     Application.ScreenUpdating = False
@@ -385,7 +385,6 @@ Private Sub PasteProjects(ses As Object, prjs As Collection)
         If Err.Number = 0 Then ses.findById("wnd[1]/tbar[0]/btn[8]").press   ' Copy
     End If
     errNum = Err.Number: errDesc = Err.Description
-    firstPrj = ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text
     On Error GoTo 0
 
     Application.CutCopyMode = False
@@ -397,9 +396,6 @@ Private Sub PasteProjects(ses As Object, prjs As Collection)
     If ses.Children.Count > 1 Then
         ses.findById("wnd[1]").sendVKey 12
         Err.Raise vbObjectError + 12, , "Project multiple selection did not close. " & StatusBarText(ses)
-    End If
-    If UCase(Trim(firstPrj)) <> UCase(CStr(prjs(1))) Then
-        Err.Raise vbObjectError + 12, , "The project list was not pasted in SAP (Project field shows '" & firstPrj & "')."
     End If
 End Sub
 

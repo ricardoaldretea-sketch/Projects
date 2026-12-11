@@ -21,6 +21,7 @@ Option Explicit
 
 Private Const APP_TITLE As String = "SAP Actuals"
 Private Const TCODE As String = "YPSACTUALS"
+Private Const DB_PROFILE As String = "ZPS000000001"   ' Database profile SAP asks for when YPSACTUALS starts
 Private Const ST_OK As String = "Done"
 Private Const ST_RUNNING As String = "In progress..."
 Private Const DEFAULT_FOLDER As String = "SAP Actuals Exports"
@@ -272,14 +273,17 @@ Private Function RunExport(ses As Object, prjs As Collection, wbs As String, net
     ResetSAP ses
     ses.findById("wnd[0]/tbar[0]/okcd").Text = "/n" & TCODE
     ses.findById("wnd[0]").sendVKey 0
+    EnterDbProfile ses
     If oneProj Then
         SetSelection ses, CStr(prjs(1)), wbs, net, act, dFrom, dTo, True
+        ses.findById("wnd[0]").sendVKey 0
+        SetSelection ses, CStr(prjs(1)), wbs, net, act, dFrom, dTo, True   ' SAP can refill fields after Enter
     Else
-        SetSelection ses, "", "", "", "", dFrom, dTo, True
-        PasteProjects ses, prjs
+        PasteProjects ses, prjs          ' multiple selection button + upload from clipboard
+        SetSelection ses, "", "", "", "", dFrom, dTo, False
+        ses.findById("wnd[0]").sendVKey 0
+        SetSelection ses, "", "", "", "", dFrom, dTo, False
     End If
-    ses.findById("wnd[0]").sendVKey 0
-    SetSelection ses, IIf(oneProj, CStr(prjs(1)), ""), wbs, net, act, dFrom, dTo, oneProj   ' SAP can refill fields after Enter
     ses.findById("wnd[0]/tbar[1]/btn[8]").press
 
     ' Information pop-up after executing -> OK
@@ -335,17 +339,25 @@ Private Sub SetSelection(ses As Object, prj As String, wbs As String, net As Str
     SetField ses, "S_BUDAT-HIGH", dTo
 End Sub
 
-' Opens the Project multiple selection and pastes the list from the clipboard
+' "Database profile" pop-up shown when YPSACTUALS starts -> ZPS000000001 + Enter
+Private Sub EnterDbProfile(ses As Object)
+    Dim fld As Object
+    Set fld = ses.findById("wnd[1]/usr/ctxtTCNT-PROF_DB", False)
+    If Not fld Is Nothing Then
+        fld.Text = DB_PROFILE
+        ses.findById("wnd[1]").sendVKey 0
+    End If
+    If ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW", False) Is Nothing Then
+        Err.Raise vbObjectError + 14, , TCODE & " selection screen did not open. " & StatusBarText(ses)
+    End If
+End Sub
+
+' Project multiple selection (button next to Project): copies the Project IDs to the
+' clipboard, presses "Upload from clipboard" and then "Copy" so ALL projects are used.
 Private Sub PasteProjects(ses As Object, prjs As Collection)
-    Dim btn As Object, tmp As Workbook, i As Long, eNum As Long, eDesc As String
+    Dim btn As Object, tmp As Workbook, i As Long, eNum As Long, eDesc As String, firstPrj As String
 
-    ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = ""
-    Set btn = ses.findById("wnd[0]/usr/btn%_CN_PROJN_%_APP_%-VALU_PUSH", False)
-    If btn Is Nothing Then Set btn = ses.findById("wnd[0]/usr/btn%CN_PROJN%APP%-VALU_PUSH", False)
-    If btn Is Nothing Then Err.Raise vbObjectError + 12, , "Multiple selection button for Project not found."
-    btn.press
-
-    ' Put the list on the clipboard through a temporary workbook
+    ' 1) Project list -> clipboard (one ID per line) through a temporary workbook
     Application.ScreenUpdating = False
     Set tmp = Workbooks.Add
     With tmp.Worksheets(1)
@@ -356,17 +368,39 @@ Private Sub PasteProjects(ses As Object, prjs As Collection)
         .Range(.Cells(1, 1), .Cells(prjs.Count, 1)).Copy
     End With
 
+    ' 2) SAP: multiple selection -> delete old entries -> upload from clipboard -> copy
     On Error Resume Next
-    ses.findById("wnd[1]/tbar[0]/btn[24]").press          ' Upload from clipboard
-    If Err.Number = 0 Then ses.findById("wnd[1]/tbar[0]/btn[8]").press   ' Copy (accept)
+    ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text = ""
+    Set btn = ses.findById("wnd[0]/usr/btn%_CN_PROJN_%_APP_%-VALU_PUSH", False)
+    If btn Is Nothing Then Set btn = ses.findById("wnd[0]/usr/btn%CN_PROJN%APP%-VALU_PUSH", False)
+    If btn Is Nothing Then
+        Err.Raise vbObjectError + 12, , "Multiple selection button for Project not found."
+    Else
+        btn.press
+        If Err.Number = 0 Then
+            ses.findById("wnd[1]/tbar[0]/btn[16]").press      ' Delete entire selection (old values)
+            Err.Clear
+            ses.findById("wnd[1]/tbar[0]/btn[24]").press      ' Upload from clipboard
+        End If
+        If Err.Number = 0 Then ses.findById("wnd[1]/tbar[0]/btn[8]").press   ' Copy
+    End If
     eNum = Err.Number: eDesc = Err.Description
+    firstPrj = ses.findById("wnd[0]/usr/ctxtCN_PROJN-LOW").Text
     On Error GoTo 0
 
     Application.CutCopyMode = False
     tmp.Close SaveChanges:=False
     ThisWorkbook.Activate
     Application.ScreenUpdating = True
+
     If eNum <> 0 Then Err.Raise vbObjectError + 12, , "Could not paste the project list in SAP: " & eDesc
+    If ses.Children.Count > 1 Then
+        ses.findById("wnd[1]").sendVKey 12
+        Err.Raise vbObjectError + 12, , "Project multiple selection did not close. " & StatusBarText(ses)
+    End If
+    If UCase(Trim(firstPrj)) <> UCase(CStr(prjs(1))) Then
+        Err.Raise vbObjectError + 12, , "The project list was not pasted in SAP (Project field shows '" & firstPrj & "')."
+    End If
 End Sub
 
 ' =====================================================================
